@@ -1,33 +1,43 @@
-// Legt den ersten Admin an und schickt das vorläufige Passwort per Mail (lokal: Mailpit).
-// Aufruf: node --env-file=.env.local scripts/bootstrap-admin.mjs <email> <vorname> <nachname> <m|w|d>
-import { randomInt } from "node:crypto";
-import { createClient } from "@supabase/supabase-js";
-import nodemailer from "nodemailer";
+// Legt den ersten Admin an. Das vorläufige Passwort kommt per Mail (falls SMTP eingerichtet ist),
+// sonst bzw. mit --ausgeben wird es hier im Terminal angezeigt.
+// Aufruf: node --env-file=.env scripts/bootstrap-admin.mjs <email> <vorname> <nachname> <m|w|d> [--ausgeben]
+import { db, greeting, hashPassword, tempPassword, trySendMail } from "./_common.mjs";
 
-const [email, first_name, last_name, gender] = process.argv.slice(2);
-if (!email || !first_name || !last_name || !["m", "w", "d"].includes(gender)) {
-  console.error("Aufruf: node --env-file=.env.local scripts/bootstrap-admin.mjs <email> <vorname> <nachname> <m|w|d>");
+const args = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+const show = process.argv.includes("--ausgeben");
+const [rawEmail, first_name, last_name, gender] = args;
+if (!rawEmail || !first_name || !last_name || !["m", "w", "d"].includes(gender)) {
+  console.error("Aufruf: node --env-file=.env scripts/bootstrap-admin.mjs <email> <vorname> <nachname> <m|w|d> [--ausgeben]");
   process.exit(1);
 }
-const A = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
-const temp = Array.from({ length: 14 }, () => A[randomInt(A.length)]).join("");
-
-const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
-  auth: { persistSession: false },
-});
-const { data: model } = await sb.from("payment_models").select("id").eq("name", "Meister").single();
-const { data: u, error } = await sb.auth.admin.createUser({ email: email.toLowerCase(), password: temp, email_confirm: true });
-if (error) throw error;
-const { error: pe } = await sb.from("profiles").insert({
-  id: u.user.id, first_name, last_name, email: email.toLowerCase(), gender, role: "admin",
-  payment_model_id: model.id, schedule: "pausiert", must_change_password: true,
-  temp_password_expires_at: new Date(Date.now() + 7 * 86400_000).toISOString(),
-});
-if (pe) { await sb.auth.admin.deleteUser(u.user.id); throw pe; }
-
-const t = nodemailer.createTransport({ host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT) });
-await t.sendMail({
-  from: process.env.MAIL_FROM, to: email, subject: "Willkommen bei TeamPayer (Admin)",
-  text: `Anmeldung: ${process.env.APP_URL}/login\nE-Mail: ${email}\nVorläufiges Passwort: ${temp}\n(7 Tage gültig, muss beim ersten Login geändert werden)`,
-});
-console.log("Admin angelegt. Das vorläufige Passwort steht in der Willkommens-Mail (Mailpit: http://localhost:8025).");
+const email = rawEmail.toLowerCase();
+const sql = db();
+const temp = tempPassword();
+try {
+  const [model] = await sql`select id from public.payment_models order by monthly_amount desc, name limit 1`;
+  if (!model) throw new Error("Kein Zahlungsmodell vorhanden. Wurden die Migrationen eingespielt (scripts/migrate.mjs)?");
+  const hash = await hashPassword(temp);
+  await sql.begin(async (tx) => {
+    const [u] = await tx`insert into public.app_users (email, password_hash) values (${email}, ${hash}) returning id`;
+    await tx`insert into public.profiles (id, first_name, last_name, email, gender, role, payment_model_id, schedule,
+        must_change_password, temp_password_expires_at)
+      values (${u.id}, ${first_name}, ${last_name}, ${email}, ${gender}, 'admin', ${model.id}, 'pausiert',
+        true, now() + interval '7 days')`;
+  });
+  let mailed = false;
+  if (!show) {
+    mailed = await trySendMail(email, "Willkommen bei TeamPayer (Admin)", [
+      greeting(gender, first_name), "",
+      `Anmeldung: ${process.env.APP_URL}/login`, `E-Mail: ${email}`, `Vorläufiges Passwort: ${temp}`,
+      "(7 Tage gültig, muss bei der ersten Anmeldung geändert werden)",
+    ].join("\n"));
+  }
+  console.log("Admin angelegt:", email);
+  if (mailed) console.log("Das vorläufige Passwort wurde per Mail verschickt.");
+  else console.log("Vorläufiges Passwort (7 Tage gültig, bei der ersten Anmeldung ändern):", temp);
+} catch (e) {
+  console.error(e.code === "23505" ? "Diese E-Mail-Adresse ist bereits vergeben." : "Fehler: " + e.message);
+  process.exitCode = 1;
+} finally {
+  await sql.end();
+}

@@ -1,5 +1,5 @@
 import { requireStaff } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/db";
 import { Field, Form } from "@/components/Form";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 import { fmtDateTime } from "@/lib/format";

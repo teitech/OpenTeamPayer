@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db";
 import { loadEntries, loadNames, openBalance } from "@/lib/data";
 import { fmtEuro } from "@/lib/format";
 import { EntryTable } from "@/components/EntryTable";
@@ -10,8 +10,8 @@ import { setReminderPref } from "@/app/actions/events";
 
 export default async function Konto() {
   const me = await requireUser();
-  const supabase = await createClient();
-  const entries = await loadEntries(supabase, me.id);
+  const db = await createClient();
+  const entries = await loadEntries(db, me.id);
   const names = await loadNames(entries);
   const open = openBalance(entries);
   return (
@@ -28,10 +28,11 @@ export default async function Konto() {
         <Form action={changeEmail} submit="Bestätigungslink senden">
           <Field label="Neue E-Mail-Adresse" name="email" type="email" defaultValue={me.email} autoComplete="email" />
           <div className="muted text-sm space-y-1">
-            <p className="font-semibold">So funktioniert die Änderung (zur Sicherheit mit zwei Bestätigungen):</p>
+            <p className="font-semibold">So funktioniert die Änderung:</p>
             <ol className="list-decimal pl-5 space-y-1">
-              <li>Du bekommst je eine E-Mail an die <strong>alte</strong> und an die <strong>neue</strong> Adresse.</li>
-              <li>Klicke in <strong>beiden</strong> Mails auf den Link. Erst nach dem zweiten Klick gilt die neue Adresse.</li>
+              <li>Du bekommst eine E-Mail an die <strong>neue</strong> Adresse (1 Stunde gültig).</li>
+              <li>Öffne den Link und klicke auf „Jetzt bestätigen“. Erst dann gilt die neue Adresse.</li>
+              <li>An die <strong>alte</strong> Adresse geht zur Sicherheit ein Hinweis über die Änderung.</li>
               <li>Danach meldest du dich nur noch mit der neuen Adresse an. Dein Passwort bleibt gleich.</li>
             </ol>
           </div>

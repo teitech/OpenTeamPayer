@@ -1,6 +1,8 @@
 import "server-only";
+import { cache } from "react";
 import { redirect } from "next/navigation";
-import { createClient } from "./supabase/server";
+import { createAdminClient } from "./db";
+import { getSessionUserId } from "./session";
 import type { Gender } from "./mail";
 import type { Schedule } from "./schedule";
 
@@ -25,14 +27,13 @@ export type Profile = {
   event_reminders?: boolean;
 };
 
-export async function getProfile(): Promise<Profile | null> {
-  const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return null;
-  const { data } = await supabase.from("profiles").select("*").eq("id", auth.user.id).maybeSingle();
+export const getProfile = cache(async function getProfile(): Promise<Profile | null> {
+  const userId = await getSessionUserId();
+  if (!userId) return null;
+  const { data } = await createAdminClient().from("profiles").select("*").eq("id", userId).maybeSingle();
   if (!data || !data.active) return null;
   return data as Profile;
-}
+});
 
 export async function requireUser(opts: { allowPasswordChange?: boolean } = {}): Promise<Profile> {
   const profile = await getProfile();

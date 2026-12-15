@@ -1,5 +1,5 @@
 import { requireUser } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/db";
 import { todayBerlin } from "@/lib/schedule";
 import { cups, rankStandings } from "@/lib/ranking";
 import { berlinToUtcMs, fmtEventDate, fmtTime } from "@/lib/eventtime";

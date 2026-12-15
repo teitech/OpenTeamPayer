@@ -1,5 +1,5 @@
 import { requireUser } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db";
 import { loadEntries, loadNames, openBalance } from "@/lib/data";
 import { fmtDate, fmtEuro } from "@/lib/format";
 import { EntryTable } from "@/components/EntryTable";
@@ -8,21 +8,21 @@ import { CashChart } from "@/components/CashChart";
 import type { DayNet } from "@/lib/cashchart";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 import Link from "next/link";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/db";
 import { fmtEventDate, fmtTime, isLocked, needsBuyer } from "@/lib/eventtime";
 import { loadUpcoming } from "@/lib/events";
 import { ShoppingTile } from "@/components/ShoppingTile";
 
 export default async function Dashboard() {
   const me = await requireUser();
-  const supabase = await createClient();
+  const db = await createClient();
   const [{ data: cash }, { data: history }, { data: expenses }, { data: team }, { data: announcement }, entries] = await Promise.all([
-    supabase.rpc("cash_balance"),
-    supabase.rpc("cash_history"),
-    supabase.rpc("expense_list"),
-    supabase.rpc("team_list"),
-    supabase.from("announcement").select("title, body, expires_on").maybeSingle(),
-    loadEntries(supabase, me.id),
+    db.rpc("cash_balance"),
+    db.rpc("cash_history"),
+    db.rpc("expense_list"),
+    db.rpc("team_list"),
+    db.from("announcement").select("title, body, expires_on").maybeSingle(),
+    loadEntries(db, me.id),
   ]);
   const names = await loadNames(entries);
   const open = openBalance(entries);

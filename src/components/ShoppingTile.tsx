@@ -1,4 +1,4 @@
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/db";
 import { todayBerlin } from "@/lib/schedule";
 import { berlinToUtcMs, fmtEventDate, fmtTime, isLocked, lockMs } from "@/lib/eventtime";
 import { loadUpcoming } from "@/lib/events";

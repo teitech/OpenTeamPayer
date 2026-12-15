@@ -1,33 +1,36 @@
-// Setzt für ein bestehendes Konto ein neues vorläufiges Passwort und schickt es per Mail.
-// Aufruf: node --env-file=.env.prod.local scripts/resend-temp-password.mjs <email>
-import { randomInt } from "node:crypto";
-import { createClient } from "@supabase/supabase-js";
-import nodemailer from "nodemailer";
+// Setzt für ein bestehendes Konto ein neues vorläufiges Passwort (z. B. wenn sich der einzige Admin ausgesperrt hat).
+// Alle Sitzungen des Kontos werden beendet. Passwort per Mail (falls SMTP eingerichtet ist), sonst bzw. mit --ausgeben im Terminal.
+// Aufruf: node --env-file=.env scripts/resend-temp-password.mjs <email> [--ausgeben]
+import { db, greeting, hashPassword, tempPassword, trySendMail } from "./_common.mjs";
 
-const email = process.argv[2]?.toLowerCase();
-if (!email) { console.error("Aufruf: node --env-file=<env> scripts/resend-temp-password.mjs <email>"); process.exit(1); }
-
-const A = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
-const temp = Array.from({ length: 14 }, () => A[randomInt(A.length)]).join("");
-const port = Number(process.env.SMTP_PORT);
-const transport = nodemailer.createTransport({
-  host: process.env.SMTP_HOST, port, secure: port === 465,
-  auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
-});
-await transport.verify(); // bricht ab, bevor ein Passwort geändert wird, wenn SMTP nicht funktioniert
-
-const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
-const { data: p } = await sb.from("profiles").select("id, first_name, gender").eq("email", email).single();
-if (!p) { console.error("Kein Konto mit dieser E-Mail."); process.exit(1); }
-const { error } = await sb.auth.admin.updateUserById(p.id, { password: temp });
-if (error) throw error;
-await sb.from("profiles").update({
-  must_change_password: true, temp_password_expires_at: new Date(Date.now() + 7 * 86400_000).toISOString(),
-}).eq("id", p.id);
-
-const hello = p.gender === "m" ? `Lieber ${p.first_name},` : p.gender === "w" ? `Liebe ${p.first_name},` : `Hallo ${p.first_name},`;
-await transport.sendMail({
-  from: process.env.MAIL_FROM, to: email, subject: "TeamPayer: Vorläufiges Passwort",
-  text: `${hello}\n\nAnmeldung: ${process.env.APP_URL}/login\nE-Mail: ${email}\nVorläufiges Passwort: ${temp}\n\nGültig 7 Tage; beim ersten Login musst du ein eigenes Passwort festlegen.`,
-});
-console.log("Neues vorläufiges Passwort wurde per Mail an", email, "gesendet.");
+const email = process.argv.slice(2).find((a) => !a.startsWith("--"))?.toLowerCase();
+const show = process.argv.includes("--ausgeben");
+if (!email) {
+  console.error("Aufruf: node --env-file=.env scripts/resend-temp-password.mjs <email> [--ausgeben]");
+  process.exit(1);
+}
+const sql = db();
+try {
+  const [p] = await sql`select p.id, p.first_name, p.gender from public.profiles p
+    join public.app_users u on u.id = p.id where lower(u.email) = ${email}`;
+  if (!p) throw new Error("Kein Konto mit dieser E-Mail.");
+  const temp = tempPassword();
+  const hash = await hashPassword(temp);
+  await sql.begin(async (tx) => {
+    await tx`update public.app_users set password_hash = ${hash}, password_changed_at = now(), banned_until = null where id = ${p.id}`;
+    await tx`update public.profiles set must_change_password = true, temp_password_expires_at = now() + interval '7 days' where id = ${p.id}`;
+    await tx`delete from public.sessions where user_id = ${p.id}`;
+  });
+  const mailed = !show && (await trySendMail(email, "TeamPayer: Vorläufiges Passwort", [
+    greeting(p.gender, p.first_name), "",
+    `Anmeldung: ${process.env.APP_URL}/login`, `E-Mail: ${email}`, `Vorläufiges Passwort: ${temp}`, "",
+    "Gültig 7 Tage; bei der ersten Anmeldung musst du ein eigenes Passwort festlegen.",
+  ].join("\n")));
+  if (mailed) console.log("Neues vorläufiges Passwort wurde per Mail an", email, "gesendet.");
+  else console.log("Neues vorläufiges Passwort (7 Tage gültig):", temp);
+} catch (e) {
+  console.error("Fehler:", e.message);
+  process.exitCode = 1;
+} finally {
+  await sql.end();
+}

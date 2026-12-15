@@ -9,7 +9,7 @@ export default async function Page() {
     <AuthShell title="Eigenes Passwort festlegen">
       <p className="muted">Bitte ersetze das vorläufige Passwort durch ein eigenes, sicheres Passwort.</p>
       <Form action={changePassword} submit="Passwort speichern">
-        <Field label="Vorläufiges Passwort" name="current" type="password" autoComplete="current-password" required={false} />
+        <Field label="Bisheriges bzw. vorläufiges Passwort" name="current" type="password" autoComplete="current-password" />
         <Field label="Neues Passwort" name="password" type="password" autoComplete="new-password" hint="Mindestens 10 Zeichen, mit Buchstaben und Ziffern." />
         <Field label="Wiederholen" name="password2" type="password" autoComplete="new-password" />
       </Form>

@@ -6,7 +6,7 @@
 
 Selbst gehostete Teamkasse (Kaffeekasse) für Abteilungen, Vereine und Gruppen: Mitgliedskonten, bar bestätigte Zahlungen, Kassenbuch, Fälligkeits- und Verzugs-Mails, Frühstücks-Termine und ein Einkäufer-Ranking. Oberfläche auf Deutsch.
 
-> **Status: in Entwicklung.** Version 3 stellt von Supabase auf reines PostgreSQL mit eigener Anmeldung um und bringt eine Docker-Compose-Installation fürs Homelab. Bis dahin entspricht der Code dem Stand 2.15 (Supabase).
+> **Status: in Entwicklung.** Version 3 läuft auf reinem PostgreSQL mit eigener Anmeldung. Als Nächstes kommen Zwei-Faktor-Anmeldung, schaltbare Module und eine Docker-Compose-Installation fürs Homelab.
 
 ## Funktionen
 - Mitgliedskonten mit Soll/Haben, Zahlungsmodelle und Fälligkeiten (monatlich bis jährlich)
@@ -17,13 +17,17 @@ Selbst gehostete Teamkasse (Kaffeekasse) für Abteilungen, Vereine und Gruppen: 
 - Termine mit Zu-/Absage, Einkäufer und Ranking
 - Integrierte Anleitung mit Suche
 
-## Lokal starten (Stand 2.15)
+## Lokal starten
 1. Node.js 22 installieren, `npm install`
-2. `.env.example` nach `.env.local` kopieren und ausfüllen
-3. Mails lokal abfangen: `mailpit --smtp 127.0.0.1:2525 --listen 127.0.0.1:8025`
-4. Ersten Admin anlegen: `node --env-file=.env.local scripts/bootstrap-admin.mjs <email> <vorname> <nachname> <m|w|d>`
-5. `npm run dev` → http://localhost:3000
-6. Tests: `npx vitest run`
+2. PostgreSQL 17 starten, z. B. `docker run -d --name otp-db -e POSTGRES_USER=teampayer -e POSTGRES_PASSWORD=<passwort> -p 127.0.0.1:5432:5432 postgres:17`
+3. `.env.example` nach `.env.local` kopieren und ausfüllen (`DATABASE_URL`, `CRON_SECRET`, SMTP)
+4. Datenbank einrichten: `node --env-file=.env.local scripts/migrate.mjs`
+5. Mails lokal abfangen: `mailpit --smtp 127.0.0.1:2525 --listen 127.0.0.1:8025`
+6. Ersten Admin anlegen: `node --env-file=.env.local scripts/bootstrap-admin.mjs <email> <vorname> <nachname> <m|w|d>`
+7. `npm run dev` → http://localhost:3000
+8. Tests: `npx vitest run`, Rechte- und Buchungsprüfung bei laufender App: `node --env-file=.env.local scripts/e2e-check.mjs`
+
+Umstieg von einer bisherigen TeamPayer-Installation auf Supabase: `scripts/import-supabase.mjs` übernimmt alle Daten samt Passwörtern (siehe Kommentar im Skript).
 
 ## Lizenz
 MIT, siehe [LICENSE](LICENSE).

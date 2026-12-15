@@ -1,5 +1,5 @@
 import "server-only";
-import { createAdminClient } from "./supabase/admin";
+import { createAdminClient } from "./db";
 import type { EntryRow } from "@/components/EntryTable";
 import { balance, type LedgerEntry } from "./ledger";
 

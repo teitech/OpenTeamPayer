@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/db";
 import { loadEntries, loadNames, openBalance } from "@/lib/data";
 import { EntryTable } from "@/components/EntryTable";
 import { Field, Form } from "@/components/Form";

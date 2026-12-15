@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/db";
 import { todayBerlin } from "@/lib/schedule";
 import { fmtEventDate, fmtTime, holidayName, isLocked, lockMs, needsBuyer } from "@/lib/eventtime";
 import { loadUpcoming, type ResponseRow } from "@/lib/events";

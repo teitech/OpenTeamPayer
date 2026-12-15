@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/db";
+import { createAdminClient } from "@/lib/db";
 import { ROLE_LABELS, type Gender } from "@/lib/mail";
 import { fmtEuro } from "@/lib/format";
 import { balance, isOverdue, type LedgerEntry } from "@/lib/ledger";
@@ -18,8 +18,8 @@ const OverdueIcon = ({ on }: { on: boolean }) =>
 
 export default async function Members() {
   const me = await requireUser();
-  const supabase = await createClient();
-  const { data: team } = await supabase.rpc("team_list");
+  const db = await createClient();
+  const { data: team } = await db.rpc("team_list");
   const rows = (team ?? []) as Row[];
   const staff = me.role !== "mitglied";
 

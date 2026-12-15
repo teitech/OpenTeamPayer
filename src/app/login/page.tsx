@@ -9,7 +9,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
     <AuthShell title="Anmelden" animatedLogo>
       {fehler === "link" && (
         <p role="alert" className="text-danger font-semibold">
-          Der Link ist ungültig oder abgelaufen. Bitte fordere einen neuen an und öffne ihn im selben Browser, in dem du ihn angefordert hast.
+          Der Link ist ungültig oder abgelaufen. Bitte fordere einen neuen an.
         </p>
       )}
       <Form action={login} submit="Anmelden">

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/db";
 import { todayBerlin } from "@/lib/schedule";
 import { berlinToUtcMs, fmtTime } from "@/lib/eventtime";
 import { rankStandings, shoppingPoints } from "@/lib/ranking";

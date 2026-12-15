@@ -5,7 +5,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { ROLE_LABELS } from "@/lib/mail";
 import { AppFooter } from "@/components/AppFooter";
 import { PaymentCelebration } from "@/components/PaymentCelebration";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db";
 import { loadCelebration } from "@/lib/data";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {

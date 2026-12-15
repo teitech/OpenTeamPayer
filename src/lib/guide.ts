@@ -3,7 +3,7 @@
  * (und GUIDE_UPDATED anpassen), damit die Anleitung aktuell bleibt.
  * staff = nur für Admin und Kassenwart sichtbar.
  */
-export const GUIDE_UPDATED = "2026-11-20";
+export const GUIDE_UPDATED = "2026-12-15";
 
 export type GuideItem = { title: string; text: string[]; keywords?: string };
 export type GuideSection = { id: string; title: string; icon: string; staff?: boolean; items: GuideItem[] };
@@ -17,7 +17,7 @@ export const GUIDE: GuideSection[] = [
         "Zum Start bekommst du eine Willkommens-Mail mit einem vorläufigen Passwort. Es gilt 7 Tage. Beim ersten Anmelden legst du ein eigenes Passwort mit mindestens 10 Zeichen fest.",
       ] },
       { title: "Passwort vergessen", keywords: "reset zurücksetzen link", text: [
-        "Auf der Anmeldeseite auf „Passwort vergessen?“ tippen und die E-Mail-Adresse eingeben. Du bekommst einen Link, der eine Stunde gültig ist.",
+        "Auf der Anmeldeseite auf „Passwort vergessen?“ tippen und die E-Mail-Adresse eingeben. Du bekommst einen Link, der eine Stunde gültig ist und nur einmal funktioniert. Nach 5 Fehlversuchen beim Anmelden ist für 15 Minuten Pause.",
         "Alternativ können Admin oder Kassenwart dein Passwort zurücksetzen. Du bekommst dann ein neues vorläufiges Passwort per Mail.",
       ] },
       { title: "Helles oder dunkles Design", keywords: "dark mode hell dunkel theme farbe", text: [
@@ -69,7 +69,7 @@ export const GUIDE: GuideSection[] = [
         "Buchungen werden nie gelöscht. Eine falsche Buchung wird storniert und bleibt durchgestrichen mit Begründung sichtbar.",
       ] },
       { title: "E-Mail-Adresse oder Passwort ändern", keywords: "mailadresse ändern bestätigen", text: [
-        "Unter „Mein Konto“ änderst du dein Passwort und deine E-Mail-Adresse. Bei einer neuen Adresse bekommst du je eine Mail an die alte und die neue Adresse. Erst nach dem Klick auf beide Links gilt die neue Adresse.",
+        "Unter „Mein Konto“ änderst du dein Passwort und deine E-Mail-Adresse. Bei einer neuen Adresse bekommst du eine Mail an die neue Adresse. Erst wenn du den Link öffnest und „Jetzt bestätigen“ klickst, gilt sie. An die alte Adresse geht zur Sicherheit ein Hinweis. Beim Ändern des Passworts gibst du dein bisheriges Passwort ein; danach bist du auf allen anderen Geräten abgemeldet.",
         "Name und Geschlecht ändert ein Admin für dich.",
       ] },
     ],

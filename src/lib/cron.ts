@@ -1,5 +1,5 @@
 import "server-only";
-import { createAdminClient } from "./supabase/admin";
+import { createAdminClient } from "./db";
 import { addDays, addMonths, priceFor, INTERVAL_MONTHS, type Schedule } from "./schedule";
 import { balance, isOverdue, type LedgerEntry } from "./ledger";
 import { formatEuro, greeting, sendMail, type Gender } from "./mail";

@@ -1,5 +1,5 @@
 import { requireStaff } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/db";
 import { PLACEHOLDERS } from "@/lib/mailtemplate";
 import { Field, Form } from "@/components/Form";
 import { deleteTemplate, saveTemplate } from "@/app/actions/mailtemplates";

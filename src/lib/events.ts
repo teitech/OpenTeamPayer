@@ -1,5 +1,5 @@
 import "server-only";
-import { createAdminClient } from "./supabase/admin";
+import { createAdminClient } from "./db";
 import { addDays } from "./schedule";
 import { berlinToUtcMs, fmtTime, nextWeekdayDates } from "./eventtime";
 

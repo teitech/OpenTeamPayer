@@ -1,5 +1,5 @@
 import { requireUser } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/db";
 import { Form } from "@/components/Form";
 import { fmtDateTime } from "@/lib/format";
 import { CONTACT_LIMIT_PER_HOUR, CONTACT_MAX_LENGTH, CONTACT_TOPICS } from "@/lib/contact";

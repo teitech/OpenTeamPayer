@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireAdmin, requireStaff, type Profile, type Role } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/db";
+import { banAccount, createAccount, deleteAccount, setAccountEmail, setAccountPassword } from "@/lib/accounts";
 import { generateTempPassword, TEMP_PASSWORD_DAYS } from "@/lib/password";
 import { sendPasswordReset, sendWelcome, type Gender } from "@/lib/mail";
 import { isIsoDate } from "@/lib/money";
@@ -68,12 +69,16 @@ export async function createMember(_: FormState, f: FormData): Promise<FormState
 
   const admin = createAdminClient();
   const temp = generateTempPassword();
-  const { data: created, error: authErr } = await admin.auth.admin.createUser({ email, password: temp, email_confirm: true });
-  if (authErr || !created.user) {
-    return { error: authErr?.message.includes("already") ? "Diese E-Mail-Adresse ist bereits vergeben." : "Konto konnte nicht angelegt werden." };
+  let newId: string;
+  try {
+    const created = await createAccount(email, temp);
+    if (created === "exists") return { error: "Diese E-Mail-Adresse ist bereits vergeben." };
+    newId = created;
+  } catch {
+    return { error: "Konto konnte nicht angelegt werden." };
   }
   const { error: profErr } = await admin.from("profiles").insert({
-    id: created.user.id,
+    id: newId,
     first_name,
     last_name,
     email,
@@ -84,7 +89,7 @@ export async function createMember(_: FormState, f: FormData): Promise<FormState
     temp_password_expires_at: inDays(TEMP_PASSWORD_DAYS),
   });
   if (profErr) {
-    await admin.auth.admin.deleteUser(created.user.id);
+    await deleteAccount(newId);
     return { error: "Profil konnte nicht angelegt werden: " + profErr.message };
   }
 
@@ -95,7 +100,7 @@ export async function createMember(_: FormState, f: FormData): Promise<FormState
     return { error: `Mitglied wurde angelegt, aber die Willkommens-Mail konnte nicht gesendet werden (${(err as Error).message}). Bitte „Passwort zurücksetzen“ verwenden.` };
   }
   revalidatePath("/mitglieder");
-  redirect(`/mitglieder/${created.user.id}`);
+  redirect(`/mitglieder/${newId}`);
 }
 
 export async function updateMember(_: FormState, f: FormData): Promise<FormState> {
@@ -116,8 +121,7 @@ export async function updateMember(_: FormState, f: FormData): Promise<FormState
     if (!GENDERS.includes(gender)) return { error: "Bitte das Geschlecht wählen." };
     Object.assign(update, { first_name, last_name, gender });
     if (email !== target.email) {
-      const { error } = await admin.auth.admin.updateUserById(id, { email, email_confirm: true });
-      if (error) return { error: "E-Mail konnte nicht geändert werden: " + error.message };
+      if ((await setAccountEmail(id, email)) === "exists") return { error: "Diese E-Mail-Adresse ist bereits vergeben." };
       update.email = email;
     }
   }
@@ -157,8 +161,11 @@ export async function resetMemberPassword(_: FormState, f: FormData): Promise<Fo
   }
 
   const temp = generateTempPassword();
-  const { error } = await admin.auth.admin.updateUserById(id, { password: temp });
-  if (error) return { error: "Das Passwort konnte nicht zurückgesetzt werden: " + error.message };
+  try {
+    await setAccountPassword(id, temp);
+  } catch (e) {
+    return { error: "Das Passwort konnte nicht zurückgesetzt werden: " + (e as Error).message };
+  }
   try {
     await sendPasswordReset({ email: t.email, gender: t.gender, first_name: t.first_name }, temp);
   } catch {
@@ -184,7 +191,7 @@ export async function deactivateMember(_: FormState, f: FormData): Promise<FormS
     // Noch keine Buchungen: komplett löschen (z. B. Tippfehler beim Anlegen)
     const { error: de } = await admin.from("profiles").delete().eq("id", id);
     if (de) return { error: de.message };
-    await admin.auth.admin.deleteUser(id);
+    await deleteAccount(id);
     revalidatePath("/mitglieder");
     redirect("/mitglieder");
   }
@@ -194,7 +201,7 @@ export async function deactivateMember(_: FormState, f: FormData): Promise<FormS
   }
   const { error } = await admin.from("profiles").update({ active: false, schedule: "pausiert", next_due_date: null }).eq("id", id);
   if (error) return { error: error.message };
-  await admin.auth.admin.updateUserById(id, { ban_duration: "876000h" });
+  await banAccount(id);
   revalidatePath("/mitglieder");
   redirect("/mitglieder");
 }
@@ -206,7 +213,7 @@ export async function anonymizeMember(f: FormData): Promise<void> {
   const { data: t } = await admin.from("profiles").select("active").eq("id", id).maybeSingle();
   if (!t || t.active) return; // nur bereits deaktivierte Mitglieder
   const email = `geloescht-${id}@invalid.example`;
-  await admin.auth.admin.updateUserById(id, { email, email_confirm: true });
-  await admin.from("profiles").update({ first_name: "Gelöschtes", last_name: "Mitglied", email }).eq("id", id);
+  await setAccountEmail(id, email);
+  await admin.from("profiles").update({ first_name: "Gelöschtes", last_name: "Mitglied" }).eq("id", id);
   revalidatePath("/mitglieder");
 }

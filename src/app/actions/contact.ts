@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/db";
 import { sendMail } from "@/lib/mail";
 import { CONTACT_LIMIT_PER_HOUR, CONTACT_TOPICS, CONTACT_MAX_LENGTH } from "@/lib/contact";
 import pkg from "../../../package.json";
