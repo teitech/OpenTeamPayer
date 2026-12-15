@@ -1,0 +1,183 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #eef3fb;
+  --bg-grad: radial-gradient(1200px 600px at 10% -10%, #d6e6ff 0%, transparent 60%);
+  --card: rgba(255, 255, 255, 0.82);
+  --card-border: rgba(15, 40, 90, 0.14);
+  --fg: #0b1b33;
+  --muted: #44546e;
+  --accent: #1d5fe0;
+  --accent-fg: #ffffff;
+  --mint: #0a8f6a;
+  --danger: #c0262d;
+  --input-bg: #ffffff;
+}
+.dark {
+  --bg: #0a1220;
+  --bg-grad: radial-gradient(1200px 600px at 10% -10%, #123069 0%, transparent 60%);
+  --card: rgba(22, 34, 58, 0.72);
+  --card-border: rgba(140, 175, 255, 0.2);
+  --fg: #eaf1ff;
+  --muted: #a8b8d4;
+  --accent: #3b82ff;
+  --accent-fg: #ffffff;
+  --mint: #3ee8b5;
+  --danger: #ff7a84;
+  --input-bg: rgba(8, 16, 32, 0.8);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-mint: var(--mint);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-geist-sans);
+}
+
+html {
+  font-size: 16px;
+}
+body {
+  background: var(--bg) var(--bg-grad) no-repeat fixed;
+  color: var(--fg);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  min-height: 100vh;
+}
+
+@layer components {
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 1rem;
+    padding: 1.25rem;
+    backdrop-filter: blur(8px);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.1rem;
+    border-radius: 0.75rem;
+    font-weight: 600;
+    background: var(--accent);
+    color: var(--accent-fg);
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .btn:hover {
+    filter: brightness(1.1);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--fg);
+    border-color: var(--card-border);
+  }
+  .btn-danger {
+    background: transparent;
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+  .input {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.8rem;
+    border-radius: 0.75rem;
+    background: var(--input-bg);
+    color: var(--fg);
+    border: 1px solid var(--card-border);
+  }
+  .label {
+    display: block;
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-bottom: 0.3rem;
+  }
+  .muted {
+    color: var(--muted);
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border: 1px solid var(--card-border);
+  }
+  .badge-warn {
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+  .badge-ok {
+    color: var(--mint);
+    border-color: var(--mint);
+  }
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .table th {
+    text-align: left;
+    font-size: 0.9rem;
+    color: var(--muted);
+    padding: 0.5rem 0.6rem;
+  }
+  .table td {
+    padding: 0.7rem 0.6rem;
+    border-top: 1px solid var(--card-border);
+    vertical-align: top;
+  }
+  /* Schmale Bildschirme: jede Zeile wird ein kleiner Block (Art + Betrag oben, Datum, Bemerkung, Details) */
+  @media (max-width: 40rem) {
+    .table-stack,
+    .table-stack tbody {
+      display: block;
+    }
+    .table-stack thead {
+      display: none;
+    }
+    .table-stack tr {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      column-gap: 0.75rem;
+      row-gap: 0.15rem;
+      padding: 0.75rem 0;
+      border-top: 1px solid var(--card-border);
+    }
+    .table-stack td {
+      display: block;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+    }
+    .table-stack td[data-col="kind"] { grid-column: 1; grid-row: 1; font-weight: 600; }
+    .table-stack td[data-col="amount"] { grid-column: 2; grid-row: 1; }
+    .table-stack td[data-col="date"] { grid-column: 1 / -1; grid-row: 2; color: var(--muted); font-size: 0.9rem; }
+    .table-stack td[data-col="note"] { grid-column: 1 / -1; grid-row: 3; }
+    .table-stack td[data-col="extra"] { grid-column: 1 / -1; grid-row: 4; color: var(--muted); font-size: 0.9rem; }
+    .table-stack td[data-col="extra"]::before { content: attr(data-label) " "; }
+    .table-stack td[data-col="action"] { grid-column: 1 / -1; grid-row: 5; margin-top: 0.4rem; }
+  }
+}
+
+/* Login-Logo: Münzen fallen nacheinander in die Tasse */
+@keyframes coin-fall {
+  0% { transform: translateY(-45px); opacity: 0; animation-timing-function: ease-in; }
+  10% { opacity: 1; }
+  45% { transform: translateY(55px); opacity: 1; }
+  46%, 100% { transform: translateY(55px); opacity: 0; }
+}
+.coin-fall {
+  animation: coin-fall 3.6s infinite backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .coin-fall { animation: none; opacity: 0; }
+}

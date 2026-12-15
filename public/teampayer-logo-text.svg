@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 14 790 252" role="img" aria-labelledby="title desc">
+  <title id="title">TeamPayer</title>
+  <desc id="desc">TeamPayer-Wortmarke mit drei Personen, die gemeinsam einen Euro in die Teamkasse geben.</desc>
+  <defs>
+    <linearGradient id="coin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#54D9B6"/><stop offset="1" stop-color="#22B99E"/></linearGradient>
+  </defs>
+  <g transform="translate(24 22)">
+    <rect width="236" height="236" rx="58" fill="#15436A"/>
+    <!-- Three teammates -->
+    <circle cx="72" cy="75" r="18" fill="#69E2C2"/>
+    <circle cx="164" cy="75" r="18" fill="#69E2C2"/>
+    <circle cx="118" cy="59" r="19" fill="#FFFFFF"/>
+    <path d="M43 120c0-22 13-34 29-34s29 12 29 34" fill="none" stroke="#69E2C2" stroke-width="15" stroke-linecap="round"/>
+    <path d="M133 120c0-22 13-34 29-34s29 12 29 34" fill="none" stroke="#69E2C2" stroke-width="15" stroke-linecap="round"/>
+    <path d="M79 111c0-24 17-39 39-39s39 15 39 39" fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round"/>
+    <!-- Euro coin entering a coffee cup -->
+    <circle cx="118" cy="145" r="31" fill="url(#coin)" stroke="#15436A" stroke-width="5"/>
+    <text x="118" y="158" text-anchor="middle" font-family="Arial, sans-serif" font-size="34" font-weight="700" fill="#15436A">€</text>
+    <!-- Clearly readable cup silhouette -->
+    <path d="M65 165h106l-8 43c-2 12-10 18-22 18H95c-12 0-20-6-22-18l-8-43Z" fill="#FFFFFF"/>
+    <path d="M163 173h9c15 0 23 8 23 20s-8 20-23 20h-13" fill="none" stroke="#69E2C2" stroke-width="10" stroke-linecap="round"/>
+    <path d="M59 162h118" stroke="#69E2C2" stroke-width="9" stroke-linecap="round"/>
+    <path d="M89 187h46" stroke="#15436A" stroke-width="5" stroke-linecap="round"/>
+    <path d="M104 199h17" stroke="#27BFA5" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <text x="294" y="151" font-family="Inter, Manrope, Arial, sans-serif" font-size="84" font-weight="750" letter-spacing="-4" fill="#15436A">Team<tspan fill="#27BFA5">Payer</tspan></text>
+  <path d="M300 184h496" stroke="#D8E9E7" stroke-width="3" stroke-linecap="round"/>
+  <text x="300" y="222" font-family="Inter, Manrope, Arial, sans-serif" font-size="22" font-weight="500" letter-spacing="2.4" fill="#507184">DIE TEAMKASSE. EINFACH DIGITAL.</text>
+</svg>
