@@ -1,0 +1,6 @@
+{$DOMAIN} {
+	encode zstd gzip
+	# Den täglichen Lauf ruft nur der cron-Container intern auf.
+	respond /api/cron* 404
+	reverse_proxy app:3000
+}

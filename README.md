@@ -6,7 +6,7 @@
 
 Selbst gehostete Teamkasse (Kaffeekasse) für Abteilungen, Vereine und Gruppen: Mitgliedskonten, bar bestätigte Zahlungen, Kassenbuch, Fälligkeits- und Verzugs-Mails, Frühstücks-Termine und ein Einkäufer-Ranking. Oberfläche auf Deutsch.
 
-> **Status: in Entwicklung.** Version 3 läuft auf reinem PostgreSQL mit eigener Anmeldung. Als Nächstes kommen Zwei-Faktor-Anmeldung, schaltbare Module und eine Docker-Compose-Installation fürs Homelab.
+> **Status: in Entwicklung.** Version 3 läuft auf reinem PostgreSQL mit eigener Anmeldung, Zwei-Faktor-Anmeldung, schaltbaren Modulen und Docker-Compose-Installation.
 
 ## Funktionen
 - Mitgliedskonten mit Soll/Haben, Zahlungsmodelle und Fälligkeiten (monatlich bis jährlich)
@@ -16,8 +16,12 @@ Selbst gehostete Teamkasse (Kaffeekasse) für Abteilungen, Vereine und Gruppen: 
 - Erinnerungs- und Verzugsmails, Ansprache nach Geschlecht (m/w/d)
 - Termine mit Zu-/Absage, Einkäufer und Ranking
 - Integrierte Anleitung mit Suche
+- Zwei-Faktor-Anmeldung, Geräteliste, Protokoll, Module ein- und ausschaltbar, Feiertage je Bundesland
 
-## Lokal starten
+## Installation mit Docker (Homelab)
+Siehe **[docs/INSTALL.md](docs/INSTALL.md)**.
+
+## Lokal entwickeln
 1. Node.js 22 installieren, `npm install`
 2. PostgreSQL 17 starten, z. B. `docker run -d --name otp-db -e POSTGRES_USER=teampayer -e POSTGRES_PASSWORD=<passwort> -p 127.0.0.1:5432:5432 postgres:17`
 3. `.env.example` nach `.env.local` kopieren und ausfüllen (`DATABASE_URL`, `CRON_SECRET`, SMTP)

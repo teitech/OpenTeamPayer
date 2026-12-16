@@ -1,0 +1,142 @@
+# TeamPayer im Homelab. Anleitung: docs/INSTALL.md
+name: teampayer
+
+x-env: &db-url
+  DATABASE_URL: postgres://teampayer:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt (scripts/setup.sh)}@db:5432/teampayer
+
+x-app-env: &app-env
+  <<: *db-url
+  APP_URL: ${APP_URL:-https://${DOMAIN:?DOMAIN fehlt}}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASS: ${SMTP_PASS:-}
+  MAIL_FROM: ${MAIL_FROM:-}
+
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      POSTGRES_USER: teampayer
+      POSTGRES_DB: teampayer
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt (scripts/setup.sh)}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "teampayer", "-d", "teampayer"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build: { context: ., target: tools }
+    image: teampayer-tools
+    environment: *db-url
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    depends_on:
+      db: { condition: service_healthy }
+
+  app:
+    <<: *hardening
+    build: { context: ., target: app }
+    image: teampayer-app
+    environment:
+      <<: *app-env
+      APP_SECRET: ${APP_SECRET:?APP_SECRET fehlt (scripts/setup.sh)}
+      CRON_SECRET: ${CRON_SECRET:?CRON_SECRET fehlt (scripts/setup.sh)}
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache:uid=1000,gid=1000
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+
+  # Verwaltungs-Skripte mit Mail-Einstellungen, nur bei Bedarf:
+  # docker compose run --rm tools node scripts/bootstrap-admin.mjs <email> <vorname> <nachname> <m|w|d>
+  tools:
+    build: { context: ., target: tools }
+    image: teampayer-tools
+    profiles: [tools]
+    environment: *app-env
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+  cron:
+    <<: *hardening
+    build: { context: ., target: tools }
+    image: teampayer-tools
+    command: ["node", "scripts/cron-loop.mjs"]
+    environment:
+      CRON_SECRET: ${CRON_SECRET}
+      CRON_HOUR: ${CRON_HOUR:-7}
+    read_only: true
+    depends_on:
+      app: { condition: service_healthy }
+
+  caddy:
+    <<: *hardening
+    image: caddy:2-alpine
+    cap_add: [NET_BIND_SERVICE]
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [app]
+
+  backup:
+    <<: *hardening
+    build: { context: docker, dockerfile: backup.Dockerfile }
+    image: teampayer-backup
+    user: "${BACKUP_UID:-1000}:${BACKUP_GID:-1000}"
+    environment:
+      PGHOST: db
+      PGUSER: teampayer
+      PGDATABASE: teampayer
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      TZ: Europe/Berlin
+      BACKUP_HOUR: ${BACKUP_HOUR:-3}
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_KEEP_MONTHS: ${BACKUP_KEEP_MONTHS:-6}
+    volumes:
+      - ./backups:/backups
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+  # Nur zum Testen: fängt alle Mails ab (docker compose --profile test up -d; SMTP_HOST=mailpit, SMTP_PORT=1025)
+  mailpit:
+    image: axllent/mailpit
+    profiles: [test]
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:
