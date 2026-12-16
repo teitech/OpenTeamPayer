@@ -1,0 +1,33 @@
+# Optional: tägliche, auf Wunsch verschlüsselte Sicherung der Datenbank.
+# Terminal: in .env die Zeile COMPOSE_FILE=compose.yml:compose.backup.yml setzen, dann "docker compose up -d".
+# Dockhand/Portainer: den Block "backup" unter "services" in den Stack kopieren, samt "x-hardening".
+# Image selbst bauen: docker build -t ghcr.io/teitech/openteampayer-backup:latest -f docker/backup.Dockerfile docker
+
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  backup:
+    <<: *hardening
+    image: ghcr.io/teitech/openteampayer-backup:${IMAGE_TAG:-latest}
+    user: "${BACKUP_UID:-0}:${BACKUP_GID:-0}"
+    environment:
+      PGHOST: db
+      PGUSER: teampayer
+      PGDATABASE: teampayer
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      TZ: Europe/Berlin
+      BACKUP_HOUR: ${BACKUP_HOUR:-3}
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_KEEP_MONTHS: ${BACKUP_KEEP_MONTHS:-6}
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }

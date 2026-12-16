@@ -68,7 +68,9 @@ Das vorläufige Passwort kommt per Mail (mit `--ausgeben` stattdessen im Termina
 Danach unter **Einstellungen**: Module, Bundesland, Kulanztage und Footer-Text.
 
 ## 4. Datensicherung
-Der Dienst `backup` sichert täglich (Uhrzeit `BACKUP_HOUR`) nach `backups/` (anderer Ordner: `BACKUP_DIR`): die letzten 14 Tage und je eine pro Monat für 6 Monate.
+Wird der ganze Server ohnehin täglich gesichert (z. B. durch Proxmox), brauchst du nichts weiter. Dann stellt man immer die ganze VM bzw. den Container wieder her; `.env` bzw. die Stack-Variablen müssen mitgesichert oder separat aufbewahrt sein.
+
+Sonst schaltest du die eigene Sicherung dazu: in `.env` die Zeile `COMPOSE_FILE=compose.yml:compose.backup.yml` setzen und `docker compose up -d` ausführen (in Dockhand oder Portainer den Block `backup` samt `x-hardening` aus `compose.backup.yml` in den Stack kopieren). Der Dienst sichert täglich (Uhrzeit `BACKUP_HOUR`) nach `backups/` (anderer Ordner: `BACKUP_DIR`): die letzten 14 Tage und je eine pro Monat für 6 Monate.
 
 **Verschlüsseln (empfohlen).** Schlüsselpaar auf deinem eigenen Rechner erzeugen (`age-keygen -o teampayer-schluessel.txt`, Programm: [age](https://github.com/FiloSottile/age)). Den angezeigten öffentlichen Schlüssel (`age1…`) als `BACKUP_AGE_RECIPIENT` in `.env` eintragen, dann `docker compose up -d`. Die Schlüsseldatei bleibt bei dir, **nicht** auf dem Server. Ohne sie sind die Sicherungen nicht mehr lesbar.
 

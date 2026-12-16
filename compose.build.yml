@@ -9,5 +9,3 @@ services:
     build: { context: ., target: tools }
   cron:
     build: { context: ., target: tools }
-  backup:
-    build: { context: docker, dockerfile: backup.Dockerfile }

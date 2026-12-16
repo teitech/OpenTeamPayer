@@ -1,4 +1,5 @@
 # TeamPayer im Homelab, hinter deinem eigenen Reverse Proxy. Anleitung: docs/INSTALL.md
+# Eigene Datenbank-Sicherung (falls der Server nicht ohnehin gesichert wird): compose.backup.yml
 name: teampayer
 
 x-env: &db-url
@@ -93,26 +94,6 @@ services:
     read_only: true
     depends_on:
       app: { condition: service_healthy }
-
-  backup:
-    <<: *hardening
-    image: ghcr.io/teitech/openteampayer-backup:${IMAGE_TAG:-latest}
-    user: "${BACKUP_UID:-0}:${BACKUP_GID:-0}"
-    environment:
-      PGHOST: db
-      PGUSER: teampayer
-      PGDATABASE: teampayer
-      PGPASSWORD: ${POSTGRES_PASSWORD}
-      TZ: Europe/Berlin
-      BACKUP_HOUR: ${BACKUP_HOUR:-3}
-      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
-      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
-      BACKUP_KEEP_MONTHS: ${BACKUP_KEEP_MONTHS:-6}
-    volumes:
-      - ${BACKUP_DIR:-./backups}:/backups
-    depends_on:
-      db: { condition: service_healthy }
-      migrate: { condition: service_completed_successfully }
 
   # Nur zum Testen: fängt alle Mails ab (docker compose --profile test up -d; SMTP_HOST=mailpit, SMTP_PORT=1025)
   mailpit:
