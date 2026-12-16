@@ -1,6 +1,7 @@
 import "server-only";
 import { headers } from "next/headers";
 import { sql } from "./db";
+import { clientIp } from "./throttle";
 
 /** Aktionen im Protokoll (Anzeige-Texte in src/app/(app)/protokoll/page.tsx). */
 export type AuditAction =
@@ -25,7 +26,7 @@ export async function audit(actorId: string | null, action: AuditAction, targetI
   try {
     let ip: string | null = null;
     try {
-      ip = ((await headers()).get("x-forwarded-for") ?? "").split(",")[0].trim() || null;
+      ip = clientIp((await headers()).get("x-forwarded-for"));
     } catch {
       // außerhalb eines Requests (z. B. Skript)
     }

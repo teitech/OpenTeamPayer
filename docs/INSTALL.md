@@ -1,15 +1,26 @@
 # TeamPayer im Homelab installieren
 
-Gebraucht wird ein Server oder NAS mit Docker und Docker Compose (64 Bit, ab 2 GB RAM), eine eigene Domain oder DynDNS-Adresse und ein E-Mail-Postfach zum Versenden.
+Gebraucht wird ein Server (z. B. eine VM unter Proxmox) oder NAS mit Docker und Docker Compose (64 Bit, ab 2 GB RAM), ein **Reverse Proxy mit HTTPS** (Caddy, Nginx Proxy Manager, Traefik, NAS-Proxy), eine eigene Domain oder DynDNS-Adresse und ein E-Mail-Postfach zum Versenden.
 
-Nach außen offen ist nur der Reverse Proxy (Caddy). Datenbank und App sind ausschließlich im internen Docker-Netz erreichbar.
+Datenbank und Hilfsdienste sind nur im internen Docker-Netz erreichbar, die App nur für deinen Proxy.
 
-## 1. Adresse und Router
-1. Eine Domain bzw. Subdomain auf deine öffentliche IP zeigen lassen. Bei wechselnder IP: DynDNS (z. B. MyFRITZ) und einen CNAME-Eintrag darauf.
-2. Im Router die Ports **80 und 443** auf den Server weiterleiten. Port 80 braucht Let's Encrypt für das Zertifikat.
-3. Wenn dein Router das kann: den Server in ein eigenes Netz (VLAN oder Gastnetz) stellen.
+## 1. Reverse Proxy
+Die Adresse (Domain bzw. DynDNS) zeigt auf deinen Proxy, der das Zertifikat besorgt und an die App weiterleitet. Er muss
+- HTTPS bereitstellen und auf `http://<APP_BIND>` weiterleiten,
+- die Adresse des Aufrufers in `X-Forwarded-For` setzen oder anhängen (Caddy und nginx tun das),
+- `/api/cron` von außen sperren.
 
-Sind 80/443 auf dem Gerät schon belegt (bei manchen NAS), siehe [Eigener Reverse Proxy](#eigener-reverse-proxy).
+**Caddy:**
+```
+teamkasse.deine-domain.de {
+	respond /api/cron* 404
+	reverse_proxy <IP-des-App-Servers>:3000
+}
+```
+**nginx / Nginx Proxy Manager** (dort unter „Advanced“):
+```nginx
+location /api/cron { return 404; }
+```
 
 ## 2. Installieren
 ```bash
@@ -25,9 +36,12 @@ Das legt `.env` mit zufälligen Geheimnissen an. Darin eintragen:
 
 | Eintrag | Bedeutung |
 |---|---|
-| `DOMAIN` | Adresse ohne `https://` |
+| `APP_URL` | öffentliche Adresse mit `https://` |
+| `APP_BIND` | `127.0.0.1:3000`, wenn der Proxy direkt auf diesem Server läuft; sonst `<IP-dieses-Servers>:3000` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Mailversand (Port 587 oder 465) |
 | `MAIL_FROM` | Absender, z. B. `"TeamPayer <teamkasse@deine-domain.de>"` |
+
+Ein Proxy, der selbst in Docker läuft, erreicht `127.0.0.1` des Servers nicht: dann die IP des Servers in `APP_BIND` eintragen. Eine Netzwerk-Adresse **nie** per Portfreigabe direkt ins Internet stellen: nach außen gehört nur der Proxy.
 
 **`.env` zusätzlich sicher aufbewahren** (z. B. im Passwort-Manager). Ohne `APP_SECRET` funktionieren die Zwei-Faktor-Anmeldungen nach einer Wiederherstellung nicht mehr. Er darf nie geändert werden. Er ist nicht Teil der Datensicherung.
 
@@ -68,7 +82,7 @@ git pull
 ```bash
 docker compose up -d --build
 ```
-Neue Datenbank-Änderungen werden beim Start automatisch eingespielt. Vorher eine Sicherung anlegen. Auch die Basis-Images regelmäßig erneuern: `docker compose build --pull` und `docker compose pull db caddy`, danach `docker compose up -d`.
+Neue Datenbank-Änderungen werden beim Start automatisch eingespielt. Vorher eine Sicherung anlegen. Auch die Basis-Images regelmäßig erneuern: `docker compose build --pull` und `docker compose pull db`, danach `docker compose up -d`.
 
 ## Von einer TeamPayer-Installation auf Supabase umziehen
 `scripts/import-supabase.mjs` übernimmt alle Daten samt Passwörtern. Die Ziel-Datenbank wird dabei **geleert**, die Quelle nur gelesen.
@@ -94,22 +108,10 @@ docker compose run --rm tools node scripts/resend-temp-password.mjs <email>
 ```
 Sind zusätzlich Handy und Wiederherstellungscodes weg und kein zweiter Admin da: `--zwei-faktor-aus` anhängen.
 
-## Eigener Reverse Proxy
-Wenn schon ein Reverse Proxy läuft (NAS, Traefik, nginx): den Dienst `caddy` weglassen und in einer Datei `compose.override.yml` den App-Port nur lokal freigeben:
-```yaml
-services:
-  app:
-    ports: ["127.0.0.1:3000:3000"]
-```
-Start mit `docker compose up -d app cron backup`. `APP_URL` in `.env` auf die öffentliche `https://`-Adresse setzen. Der Proxy muss
-- HTTPS bereitstellen,
-- `X-Forwarded-For` mit der echten Adresse **überschreiben** (nicht anhängen), sonst lässt sich die Anmelde-Bremse umgehen,
-- `/api/cron` von außen sperren.
-
 ## Ausprobieren ohne Domain und Postfach
-In `.env`: `DOMAIN=localhost`, `SMTP_HOST=mailpit`, `SMTP_PORT=1025`, dann `docker compose --profile test up -d --build`. Die App läuft unter https://localhost (der Browser warnt wegen des selbst erstellten Zertifikats), alle Mails landen unter http://localhost:8025.
+In `.env`: `APP_URL=http://localhost:3000`, `SMTP_HOST=mailpit`, `SMTP_PORT=1025`, dann `docker compose --profile test up -d --build`. Die App läuft unter http://localhost:3000, alle Mails landen unter http://localhost:8025.
 
 ## Sicherheit
 - Server und Images aktuell halten.
-- Optional CrowdSec oder fail2ban vor dem Reverse Proxy.
+- Optional CrowdSec oder fail2ban am Reverse Proxy.
 - `.env`, die Backup-Schlüsseldatei und den Ordner `backups/` nie weitergeben oder in ein Repository legen.
