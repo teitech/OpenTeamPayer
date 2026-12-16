@@ -1,57 +1,35 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { logout } from "@/app/actions/auth";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { ROLE_LABELS } from "@/lib/mail";
 import { AppFooter } from "@/components/AppFooter";
 import { PaymentCelebration } from "@/components/PaymentCelebration";
+import { BottomNav, Sidebar } from "@/components/Navigation";
 import { createClient } from "@/lib/db";
 import { getSettings, loadCelebration } from "@/lib/data";
+import { buildNav } from "@/lib/nav";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await requireUser();
-  const staff = me.role !== "mitglied";
   const celebration = await loadCelebration(await createClient(), me);
-  const { features } = await getSettings();
-  const links = [
-    { href: "/", label: "Übersicht" },
-    { href: "/konto", label: "Mein Konto" },
-    ...(features.events ? [{ href: "/termine", label: "Termine" }] : []),
-    ...(features.ranking ? [{ href: "/ranking", label: "Ranking" }] : []),
-    ...(features.messages ? [{ href: "/nachricht", label: "Nachricht" }] : []),
-    { href: "/mitglieder", label: staff ? "Mitglieder" : "Team" },
-    ...(staff ? [{ href: "/kasse", label: "Kasse" }, { href: "/modelle", label: "Zahlungsmodelle" }, { href: "/vorlagen", label: "Mail-Vorlagen" }, ...(features.messages ? [{ href: "/bekanntmachung", label: "Bekanntmachung" }] : [])] : []),
-    ...(me.role === "admin" ? [{ href: "/protokoll", label: "Protokoll" }, { href: "/einstellungen", label: "Einstellungen" }] : []),
-  ];
+  const items = buildNav(me.role, (await getSettings()).features);
+  const who = `${me.first_name} ${me.last_name} · ${ROLE_LABELS[me.role][me.gender]}`;
   return (
-    <div className="mx-auto max-w-5xl p-4 space-y-5">
-      <header className="card flex flex-wrap items-center gap-3 justify-between">
-        <div>
-          <Link href="/" className="text-mint font-bold flex items-center gap-2 w-fit" aria-label="TeamPayer, zur Übersicht">
-            <img src="/teampayer-logo.svg" alt="" width={44} height={44} />
-            TeamPayer
-          </Link>
-          <p className="muted text-sm">
-            {me.first_name} {me.last_name} · {ROLE_LABELS[me.role][me.gender]}
-          </p>
-        </div>
-        <nav className="flex flex-wrap gap-2" aria-label="Hauptnavigation">
-          {links.map((l) => (
-            <Link key={l.href} href={l.href} className="btn btn-ghost">
-              {l.label}
+    <div className="md:flex">
+      <Sidebar items={items} who={who} />
+      <div className="flex-1 min-w-0">
+        <div className="mx-auto max-w-5xl p-4 pb-24 md:pb-4 space-y-5">
+          <header className="md:hidden flex items-center">
+            <Link href="/" className="text-mint font-bold flex items-center gap-2" aria-label="TeamPayer, zur Übersicht">
+              <img src="/teampayer-logo.svg" alt="" width={36} height={36} />
+              TeamPayer
             </Link>
-          ))}
-        </nav>
-        <div className="flex gap-2">
-          <ThemeToggle />
-          <form action={logout}>
-            <button className="btn btn-ghost">Abmelden</button>
-          </form>
+          </header>
+          {celebration && <PaymentCelebration {...celebration} />}
+          <main>{children}</main>
+          <AppFooter guide />
         </div>
-      </header>
-      {celebration && <PaymentCelebration {...celebration} />}
-      <main>{children}</main>
-      <AppFooter guide />
+      </div>
+      <BottomNav items={items} who={who} />
     </div>
   );
 }
