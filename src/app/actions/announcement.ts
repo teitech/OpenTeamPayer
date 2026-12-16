@@ -5,6 +5,8 @@ import { requireStaff } from "@/lib/auth";
 import { createAdminClient } from "@/lib/db";
 import { isIsoDate } from "@/lib/money";
 import { todayBerlin } from "@/lib/schedule";
+import { getSettings } from "@/lib/data";
+import { DISABLED_MESSAGE } from "@/lib/settings";
 import type { FormState } from "./auth";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -16,6 +18,7 @@ function refresh() {
 
 export async function saveAnnouncement(_: FormState, f: FormData): Promise<FormState> {
   const me = await requireStaff();
+  if (!(await getSettings()).features.messages) return { error: DISABLED_MESSAGE };
   const title = str(f, "title");
   const body = String(f.get("body") ?? "").replace(/\r\n/g, "\n").trim();
   const expires = str(f, "expires_on");
@@ -33,6 +36,7 @@ export async function saveAnnouncement(_: FormState, f: FormData): Promise<FormS
 
 export async function deleteAnnouncement(_: FormState): Promise<FormState> {
   await requireStaff();
+  if (!(await getSettings()).features.messages) return { error: DISABLED_MESSAGE };
   const { error } = await createAdminClient().from("announcement").delete().eq("id", true);
   if (error) return { error: error.message };
   refresh();

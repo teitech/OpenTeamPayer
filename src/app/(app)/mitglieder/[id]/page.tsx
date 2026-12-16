@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { createAdminClient } from "@/lib/db";
-import { loadEntries, loadNames, openBalance } from "@/lib/data";
+import { getSettings, loadEntries, loadNames, openBalance } from "@/lib/data";
 import { EntryTable } from "@/components/EntryTable";
 import { Field, Form } from "@/components/Form";
 import { MemberForm } from "@/components/MemberForm";
@@ -35,6 +35,7 @@ export default async function MemberPage({ params }: PageProps<"/mitglieder/[id]
   const { data: acc } = await admin.from("app_users").select("totp_enabled_at").eq("id", id).maybeSingle();
   const twoFactorOn = Boolean(acc?.totp_enabled_at);
   const today = todayBerlin();
+  const { features } = await getSettings();
   const amountPrefill = open > 0 ? open.toFixed(2) : "";
 
   const bookingFields = (noteRequired: boolean, amount = "") => (
@@ -82,38 +83,40 @@ export default async function MemberPage({ params }: PageProps<"/mitglieder/[id]
               </Form>
             )}
           </section>
-          <section className="card space-y-3">
-            <h2 className="text-xl font-bold">Auszahlung / Vorschuss</h2>
-            <p className="muted text-sm">
-              Zahlt Geld bar aus: Das Konto des Mitglieds wird belastet und die Kasse zugleich um denselben Betrag verringert.
-              Normale Auszahlung geht nur für vorhandenes Guthaben (auch aus Rechnungen). Wer eine Rechnung vorgestreckt hat und das Geld sofort zurückbekommt: bei „Rechnung gutschreiben“ „sofort bar erstatten“ ankreuzen.
-              Ein Vorschuss (Leihe) darf das Guthaben übersteigen, ist auf 100 € begrenzt und braucht ein Rückzahlungsdatum.
-              Die Bemerkung ist für alle Mitglieder in der Ausgabenliste sichtbar, bitte ohne Namen schreiben.
-            </p>
-            {isSelf ? (
-              <p className="muted">Eine Auszahlung an dich selbst bucht eine andere Person (Vier-Augen-Prinzip).</p>
-            ) : (
-              <Form action={bookPayout} submit="Auszahlen">
-                <input type="hidden" name="member_id" value={id} />
-                {bookingFields(true, open < 0 ? (-open).toFixed(2) : "")}
-                <p className="muted text-sm">
-                  {open < 0 ? `Auszahlung höchstens ${fmtEuro(-open)} (vorhandenes Guthaben).` : "Kein Guthaben vorhanden: Nur als Vorschuss möglich."}
-                </p>
-                <label className="flex items-center gap-2">
-                  <input type="checkbox" name="advance" className="size-5" /> Als Vorschuss / Leihe (darf das Guthaben übersteigen, bis 100 €)
-                </label>
-                <Field label="Rückzahlung bis (nur bei Vorschuss)" name="due" type="date" required={false} defaultValue={addDays(today, 14)} />
-                <label className="flex items-center gap-2">
-                  <input type="checkbox" name="notify" defaultChecked className="size-5" /> Quittungs-Mail an {p.first_name} senden
-                </label>
-              </Form>
-            )}
-          </section>
+          {features.payout && (
+            <section className="card space-y-3">
+              <h2 className="text-xl font-bold">Auszahlung / Vorschuss</h2>
+              <p className="muted text-sm">
+                Zahlt Geld bar aus: Das Konto des Mitglieds wird belastet und die Kasse zugleich um denselben Betrag verringert.
+                Normale Auszahlung geht nur für vorhandenes Guthaben (auch aus Rechnungen). Wer eine Rechnung vorgestreckt hat und das Geld sofort zurückbekommt: bei „Rechnung gutschreiben“ „sofort bar erstatten“ ankreuzen.
+                Ein Vorschuss (Leihe) darf das Guthaben übersteigen, ist auf 100 € begrenzt und braucht ein Rückzahlungsdatum.
+                Die Bemerkung ist für alle Mitglieder in der Ausgabenliste sichtbar, bitte ohne Namen schreiben.
+              </p>
+              {isSelf ? (
+                <p className="muted">Eine Auszahlung an dich selbst bucht eine andere Person (Vier-Augen-Prinzip).</p>
+              ) : (
+                <Form action={bookPayout} submit="Auszahlen">
+                  <input type="hidden" name="member_id" value={id} />
+                  {bookingFields(true, open < 0 ? (-open).toFixed(2) : "")}
+                  <p className="muted text-sm">
+                    {open < 0 ? `Auszahlung höchstens ${fmtEuro(-open)} (vorhandenes Guthaben).` : "Kein Guthaben vorhanden: Nur als Vorschuss möglich."}
+                  </p>
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" name="advance" className="size-5" /> Als Vorschuss / Leihe (darf das Guthaben übersteigen, bis 100 €)
+                  </label>
+                  <Field label="Rückzahlung bis (nur bei Vorschuss)" name="due" type="date" required={false} defaultValue={addDays(today, 14)} />
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" name="notify" defaultChecked className="size-5" /> Quittungs-Mail an {p.first_name} senden
+                  </label>
+                </Form>
+              )}
+            </section>
+          )}
           <section className="grid gap-5 md:grid-cols-2">
             <div className="card space-y-3">
               <h2 className="text-xl font-bold">Rechnung gutschreiben</h2>
               <p className="muted text-sm">
-                Für eine Rechnung, die das Mitglied aus eigener Tasche bezahlt hat: Sein Konto sinkt, der Kassenstand bleibt unverändert (es ist kein Bargeld aus der Kasse geflossen). Die Rechnung erscheint in der Ausgabenliste. Bargeld verlässt die Kasse erst bei „sofort bar erstatten“ oder einer späteren Auszahlung.
+                Für eine Rechnung, die das Mitglied aus eigener Tasche bezahlt hat: Sein Konto sinkt, der Kassenstand bleibt unverändert (es ist kein Bargeld aus der Kasse geflossen). Die Rechnung erscheint in der Ausgabenliste. Bargeld verlässt die Kasse erst bei „sofort bar erstatten“{features.payout ? " oder einer späteren Auszahlung" : ""}.
               </p>
               <Form action={bookCredit} submit="Gutschreiben">
                 <input type="hidden" name="member_id" value={id} />

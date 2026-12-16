@@ -1,3 +1,4 @@
+import { getSettings } from "@/lib/data";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/db";
@@ -13,6 +14,7 @@ import { describeDevice } from "@/lib/device";
 
 export default async function Konto() {
   const me = await requireUser();
+  const { features } = await getSettings();
   const db = await createClient();
   const entries = await loadEntries(db, me.id);
   const names = await loadNames(entries);
@@ -43,14 +45,16 @@ export default async function Konto() {
           </div>
         </Form>
       </section>
-      <section className="card space-y-3">
-        <h2 className="text-xl font-bold">Erinnerung zu Terminen</h2>
-        <Form action={setReminderPref} submit="Speichern" keepValues>
-          <label className="flex items-center gap-2">
-            <input type="checkbox" name="event_reminders" className="size-5" defaultChecked={me.event_reminders !== false} /> Mich am Tag vor einem Termin per Mail erinnern, wenn ich noch nicht geantwortet habe
-          </label>
-        </Form>
-      </section>
+      {features.events && (
+        <section className="card space-y-3">
+          <h2 className="text-xl font-bold">Erinnerung zu Terminen</h2>
+          <Form action={setReminderPref} submit="Speichern" keepValues>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" name="event_reminders" className="size-5" defaultChecked={me.event_reminders !== false} /> Mich am Tag vor einem Termin per Mail erinnern, wenn ich noch nicht geantwortet habe
+            </label>
+          </Form>
+        </section>
+      )}
       <section className="card space-y-3">
         <h2 className="text-xl font-bold">Anmeldung und Sicherheit</h2>
         <div className="flex flex-wrap gap-2">

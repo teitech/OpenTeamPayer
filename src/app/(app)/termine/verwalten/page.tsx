@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireStaff } from "@/lib/auth";
+import { requireStaff, requireFeature } from "@/lib/auth";
 import { createAdminClient } from "@/lib/db";
 import { todayBerlin } from "@/lib/schedule";
 import { WEEKDAYS, fmtEventDate, fmtTime, holidayName } from "@/lib/eventtime";
@@ -27,6 +27,7 @@ function CommonFields() {
 }
 
 export default async function Verwalten() {
+  await requireFeature("events");
   await requireStaff();
   const admin = createAdminClient();
   const today = todayBerlin();

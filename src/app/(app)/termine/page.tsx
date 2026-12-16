@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
+import { requireUser, requireFeature } from "@/lib/auth";
 import { createAdminClient } from "@/lib/db";
 import { todayBerlin } from "@/lib/schedule";
 import { fmtEventDate, fmtTime, holidayName, isLocked, lockMs, needsBuyer } from "@/lib/eventtime";
@@ -12,6 +12,7 @@ import { Field, Form } from "@/components/Form";
 import { setDeadline } from "@/app/actions/events";
 
 export default async function Termine() {
+  await requireFeature("events");
   const me = await requireUser();
   const staff = me.role !== "mitglied";
   const admin = createAdminClient();

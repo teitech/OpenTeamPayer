@@ -6,21 +6,22 @@ import { ROLE_LABELS } from "@/lib/mail";
 import { AppFooter } from "@/components/AppFooter";
 import { PaymentCelebration } from "@/components/PaymentCelebration";
 import { createClient } from "@/lib/db";
-import { loadCelebration } from "@/lib/data";
+import { getSettings, loadCelebration } from "@/lib/data";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await requireUser();
   const staff = me.role !== "mitglied";
   const celebration = await loadCelebration(await createClient(), me);
+  const { features } = await getSettings();
   const links = [
     { href: "/", label: "Übersicht" },
     { href: "/konto", label: "Mein Konto" },
-    { href: "/termine", label: "Termine" },
-    { href: "/ranking", label: "Ranking" },
-    { href: "/nachricht", label: "Nachricht" },
+    ...(features.events ? [{ href: "/termine", label: "Termine" }] : []),
+    ...(features.ranking ? [{ href: "/ranking", label: "Ranking" }] : []),
+    ...(features.messages ? [{ href: "/nachricht", label: "Nachricht" }] : []),
     { href: "/mitglieder", label: staff ? "Mitglieder" : "Team" },
-    ...(staff ? [{ href: "/kasse", label: "Kasse" }, { href: "/modelle", label: "Zahlungsmodelle" }, { href: "/vorlagen", label: "Mail-Vorlagen" }, { href: "/bekanntmachung", label: "Bekanntmachung" }] : []),
-    ...(me.role === "admin" ? [{ href: "/protokoll", label: "Protokoll" }] : []),
+    ...(staff ? [{ href: "/kasse", label: "Kasse" }, { href: "/modelle", label: "Zahlungsmodelle" }, { href: "/vorlagen", label: "Mail-Vorlagen" }, ...(features.messages ? [{ href: "/bekanntmachung", label: "Bekanntmachung" }] : [])] : []),
+    ...(me.role === "admin" ? [{ href: "/protokoll", label: "Protokoll" }, { href: "/einstellungen", label: "Einstellungen" }] : []),
   ];
   return (
     <div className="mx-auto max-w-5xl p-4 space-y-5">

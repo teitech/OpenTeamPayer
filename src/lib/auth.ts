@@ -1,6 +1,8 @@
 import "server-only";
 import { cache } from "react";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { getSettings } from "./data";
+import type { Feature } from "./settings";
 import { createAdminClient } from "./db";
 import { getSessionUserId } from "./session";
 import type { Gender } from "./mail";
@@ -52,6 +54,11 @@ export async function requireUser(opts: { allowPasswordChange?: boolean; allowTw
   if (profile.must_change_password && !opts.allowPasswordChange) redirect("/passwort-aendern");
   if (!opts.allowTwoFactorSetup && !opts.allowPasswordChange && (await needsTwoFactorSetup(profile))) redirect("/zwei-faktor");
   return profile;
+}
+
+/** Seiten eines ausgeschalteten Moduls gibt es nicht (404). */
+export async function requireFeature(name: Feature): Promise<void> {
+  if (!(await getSettings()).features[name]) notFound();
 }
 
 export async function requireStaff(): Promise<Profile> {

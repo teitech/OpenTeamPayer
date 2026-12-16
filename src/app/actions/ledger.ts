@@ -7,6 +7,8 @@ import { createAdminClient } from "@/lib/db";
 import { isIsoDate, parseAmount } from "@/lib/money";
 import { todayBerlin } from "@/lib/schedule";
 import { formatEuro, sendMail, greeting } from "@/lib/mail";
+import { getSettings } from "@/lib/data";
+import { DISABLED_MESSAGE } from "@/lib/settings";
 import type { FormState } from "./auth";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -94,6 +96,7 @@ export async function bookCharge(_: FormState, f: FormData): Promise<FormState> 
 /** Auszahlung von Guthaben, oder Vorschuss/Leihe über das Guthaben hinaus: Konto belasten und Kasse in einem Schritt (atomar in der Datenbank). */
 export async function bookPayout(_: FormState, f: FormData): Promise<FormState> {
   const actor = await requireStaff();
+  if (!(await getSettings()).features.payout) return { error: DISABLED_MESSAGE };
   const memberId = str(f, "member_id");
   const b = readBooking(f, true);
   if ("error" in b) return b;

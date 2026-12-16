@@ -5,8 +5,18 @@
  */
 export const GUIDE_UPDATED = "2026-12-16";
 
-export type GuideItem = { title: string; text: string[]; keywords?: string };
-export type GuideSection = { id: string; title: string; icon: string; staff?: boolean; items: GuideItem[] };
+/** Abschnitte für die Rolle, ohne ausgeschaltete Module. */
+export function visibleGuide(staff: boolean, features: Record<Feature, boolean>): GuideSection[] {
+  const on = (f?: Feature) => !f || features[f];
+  return GUIDE.filter((s) => (staff || !s.staff) && on(s.feature))
+    .map((s) => ({ ...s, items: s.items.filter((i) => on(i.feature)) }))
+    .filter((s) => s.items.length > 0);
+}
+
+import type { Feature } from "./settings";
+
+export type GuideItem = { title: string; text: string[]; keywords?: string; feature?: Feature };
+export type GuideSection = { id: string; title: string; icon: string; staff?: boolean; feature?: Feature; items: GuideItem[] };
 
 export const GUIDE: GuideSection[] = [
   {
@@ -49,7 +59,7 @@ export const GUIDE: GuideSection[] = [
       { title: "Ausgaben der Kasse", keywords: "ausgabenliste einkauf rechnung wofür", text: [
         "Die Liste zeigt, wofür Geld ausgegeben wurde, ohne Namen. Auch Rechnungen, die einem Mitglied gutgeschrieben wurden, stehen dort.",
       ] },
-      { title: "Bekanntmachung", keywords: "hinweis info banner", text: [
+      { title: "Bekanntmachung", feature: "messages", keywords: "hinweis info banner", text: [
         "Wenn Admin oder Kassenwart einen Hinweis für alle hinterlegt haben, steht er oben auf der Übersicht, bis er abläuft oder entfernt wird.",
       ] },
     ],
@@ -84,7 +94,7 @@ export const GUIDE: GuideSection[] = [
     ],
   },
   {
-    id: "termine", title: "Termine", icon: "📅",
+    id: "termine", title: "Termine", icon: "📅", feature: "events",
     items: [
       { title: "Zu- oder absagen", keywords: "anmelden frühstück komme brötchen anzahl kommentar", text: [
         "Auf der Seite „Termine“ wählst du bei jedem Termin „Ich komme“ oder „Ich komme nicht“. Bei einer Zusage gibst du die Anzahl Brötchen an (1 bis 5). Ein kurzer Kommentar ist möglich.",
@@ -104,7 +114,7 @@ export const GUIDE: GuideSection[] = [
     ],
   },
   {
-    id: "ranking", title: "Ranking", icon: "☕",
+    id: "ranking", title: "Ranking", icon: "☕", feature: "ranking",
     items: [
       { title: "Wie bekomme ich Punkte?", keywords: "punkte kaffeetassen einkauf bonus gewinner belohnung", text: [
         "Für jeden Einkauf zu einem Termin gibt es 1 Punkt. Wer erst am Vortag oder am Tag selbst als Erster einspringt, bekommt 2 Punkte.",
@@ -118,7 +128,7 @@ export const GUIDE: GuideSection[] = [
       { title: "Teamliste", keywords: "mitglieder verzug symbol icon datenschutz", text: [
         "Du siehst Name, E-Mail und Rolle aller Mitglieder. Ein Symbol zeigt, wer in Zahlungsverzug ist. Beträge oder Tage anderer Mitglieder siehst du nicht.",
       ] },
-      { title: "Nachricht senden", keywords: "kontakt fehler idee beschwerde mail admin", text: [
+      { title: "Nachricht senden", feature: "messages", keywords: "kontakt fehler idee beschwerde mail admin", text: [
         "Unter „Nachricht“ schreibst du an Admin und/oder Kassenwart, zum Beispiel einen Fehler, eine Idee oder eine Korrektur. Auf Wunsch geht eine Kopie an dich. Pro Stunde sind 5 Nachrichten möglich.",
       ] },
     ],
@@ -138,7 +148,7 @@ export const GUIDE: GuideSection[] = [
         "Für eine Rechnung, die das Mitglied aus eigener Tasche bezahlt hat. Das Konto des Mitglieds sinkt, der Kassenstand bleibt unverändert. Die Rechnung erscheint in der Ausgabenliste.",
         "Mit dem Haken „sofort bar erstatten“ gibst du dem Mitglied das Geld gleich aus der Kasse: Das Konto bleibt unverändert, der Kassenstand sinkt.",
       ] },
-      { title: "Auszahlung und Vorschuss", keywords: "auszahlen guthaben leihe leihen rückzahlung 100", text: [
+      { title: "Auszahlung und Vorschuss", feature: "payout", keywords: "auszahlen guthaben leihe leihen rückzahlung 100", text: [
         "Auszahlung: zahlt vorhandenes Guthaben bar aus. Das Konto wird belastet, der Kassenstand sinkt.",
         "Vorschuss (Leihe): darf das Guthaben übersteigen, höchstens 100 € pro Buchung, mit Rückzahlungsdatum (vorbelegt: 14 Tage). Bis zum Rückzahlungsdatum plus Karenz gilt das Mitglied nicht als in Verzug.",
         "Die Bemerkung ist für alle in der Ausgabenliste sichtbar, bitte ohne Namen schreiben.",
@@ -157,6 +167,10 @@ export const GUIDE: GuideSection[] = [
   {
     id: "verwalten", title: "Verwalten (Admin/Kassenwart)", icon: "⚙️", staff: true,
     items: [
+      { title: "Einstellungen (nur Admin)", keywords: "module ein ausschalten footer fußzeile kulanztage 2fa pflicht ranking termine nachricht auszahlung", text: [
+        "Unter „Einstellungen“ schaltest du Module ein oder aus: Termine & Einkauf, Ranking, Nachricht & Bekanntmachung, Auszahlung & Vorschuss. Ausgeschaltete Module verschwinden aus Menü, Seiten und Anleitung, die Daten bleiben erhalten. Das Ranking geht nur zusammen mit den Terminen.",
+        "Außerdem stellst du dort ein, ob die Zwei-Faktor-Anmeldung für Admin und Kassenwart Pflicht ist, wie viele Kulanztage nach der Fälligkeit gelten und welcher Text unten auf jeder Seite steht.",
+      ] },
       { title: "Protokoll (nur Admin)", keywords: "protokoll audit log nachvollziehen wer hat rolle storno", text: [
         "Unter „Protokoll“ steht, wer wann Mitglieder angelegt, Rollen geändert, Passwörter oder die Zwei-Faktor-Anmeldung zurückgesetzt oder Buchungen storniert hat. Die Einträge lassen sich nicht ändern oder löschen.",
       ] },
@@ -177,7 +191,7 @@ export const GUIDE: GuideSection[] = [
       { title: "Zahlungsmodelle", keywords: "meister azubi praktikant beitrag preis sonderpreis", text: [
         "Ein Modell hat einen Monatsbeitrag. Der fällige Betrag ist Monatsbeitrag × Monate der Fälligkeit, oder ein Sonderpreis pro Zahlung. Änderungen gelten nur für künftige Fälligkeiten. Ein Modell lässt sich nur löschen, wenn ihm niemand zugeordnet ist.",
       ] },
-      { title: "Termine verwalten", keywords: "termin anlegen wiederkehrend serie absagen anmeldeschluss ändern verlängern", text: [
+      { title: "Termine verwalten", feature: "events", keywords: "termin anlegen wiederkehrend serie absagen anmeldeschluss ändern verlängern", text: [
         "Unter Termine → „Termine verwalten“ legst du einzelne oder wöchentlich wiederkehrende Termine an, mit Uhrzeit, Notiz und Standard-Anmeldeschluss in Stunden vor Beginn.",
         "Anmeldeschluss nachträglich ändern: auf der Seite „Termine“ beim Termin unter „Anmeldeschluss ändern“. Das geht auch, wenn der Schluss schon vorbei ist (0 oder leer = offen bis zum Beginn). Es wird keine Mail verschickt.",
         "Für ein anderes Mitglied eintragen und Termin absagen geht ebenfalls direkt beim Termin.",
@@ -185,10 +199,10 @@ export const GUIDE: GuideSection[] = [
       { title: "Mail-Vorlagen und Mails senden", keywords: "vorlage platzhalter erinnerung zahlungserinnerung", text: [
         "Unter „Mail-Vorlagen“ legst du Texte mit Platzhaltern an (zum Beispiel Anrede, Vorname, offener Betrag). Auf der Mitgliedsseite sendest du sie unter „Mail an … senden“ mit Vorschau.",
       ] },
-      { title: "Bekanntmachung", keywords: "hinweis alle ablaufdatum", text: [
+      { title: "Bekanntmachung", feature: "messages", keywords: "hinweis alle ablaufdatum", text: [
         "Unter „Bekanntmachung“ hinterlegst du einen Hinweis für alle mit Ablaufdatum. Er erscheint oben auf der Übersicht und lässt sich jederzeit entfernen.",
       ] },
-      { title: "Ranking pflegen", keywords: "einkauf bestätigen punkte korrigieren jahr abschließen belohnung", text: [
+      { title: "Ranking pflegen", feature: "ranking", keywords: "einkauf bestätigen punkte korrigieren jahr abschließen belohnung", text: [
         "Im Ranking bestätigst du Einkäufe anderer, trägst die Belohnung ein, korrigierst Punkte (mit Begründung) und schließt das Jahr ab. Das dürfen Admin und Kassenwart. Eigene Punkte oder Einkäufe ändert und bestätigt immer eine andere Person.",
       ] },
     ],

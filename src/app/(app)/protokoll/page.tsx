@@ -24,6 +24,7 @@ function detailText(action: string, d: Record<string, unknown> | null): string {
   if (!d) return "";
   if (action === "rolle_geaendert") return `${ROLES[String(d.von)] ?? d.von} → ${ROLES[String(d.an)] ?? d.an}`;
   if (action === "mitglied_angelegt") return `als ${ROLES[String(d.rolle)] ?? d.rolle}`;
+  if (action === "einstellungen_geaendert") return String(d.geaendert ?? "");
   if (action === "storno") return `Grund: ${d.grund ?? ""}`;
   if (action === "passwort_geaendert" && d.ueber) return "über „Passwort vergessen“";
   if (action === "zwei_faktor_aus" && d.neu_einrichten) return "zum Neu-Einrichten";

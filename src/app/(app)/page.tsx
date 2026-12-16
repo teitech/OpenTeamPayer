@@ -1,6 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/db";
-import { loadEntries, loadNames, openBalance } from "@/lib/data";
+import { getSettings, loadEntries, loadNames, openBalance } from "@/lib/data";
 import { fmtDate, fmtEuro } from "@/lib/format";
 import { EntryTable } from "@/components/EntryTable";
 import { SCHEDULE_LABELS, todayBerlin } from "@/lib/schedule";
@@ -27,7 +27,8 @@ export default async function Dashboard() {
   const names = await loadNames(entries);
   const open = openBalance(entries);
   const adminDb = createAdminClient();
-  const upcoming = (await loadUpcoming(adminDb, todayBerlin())).slice(0, 3);
+  const { features } = await getSettings();
+  const upcoming = features.events ? (await loadUpcoming(adminDb, todayBerlin())).slice(0, 3) : [];
   const { data: myResponses } = upcoming.length
     ? await adminDb.from("event_responses").select("event_id, status").eq("member_id", me.id).in("event_id", upcoming.map((e) => e.id))
     : { data: [] };
@@ -42,10 +43,10 @@ export default async function Dashboard() {
   return (
     <div className="space-y-5">
       <h1 className="text-2xl font-bold">Hallo {me.first_name} 👋</h1>
-      {announcement && (!announcement.expires_on || announcement.expires_on >= todayBerlin()) && (
+      {features.messages && announcement && (!announcement.expires_on || announcement.expires_on >= todayBerlin()) && (
         <AnnouncementBanner title={announcement.title} body={announcement.body} expiresOn={announcement.expires_on} />
       )}
-      <ShoppingTile meId={me.id} />
+      {features.events && <ShoppingTile meId={me.id} />}
       {upcoming.length > 0 && (
         <section className="card space-y-2" aria-label="Nächste Termine">
           <h2 className="text-xl font-bold">Nächste Termine</h2>

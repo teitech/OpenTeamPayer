@@ -1,4 +1,4 @@
-import { requireUser } from "@/lib/auth";
+import { requireUser, requireFeature } from "@/lib/auth";
 import { createAdminClient } from "@/lib/db";
 import { todayBerlin } from "@/lib/schedule";
 import { cups, rankStandings } from "@/lib/ranking";
@@ -10,6 +10,7 @@ import { adjustPoints, closeSeason, confirmShopping, saveReward } from "@/app/ac
 const MEDAL: Record<number, string> = { 1: "🥇", 2: "🥈", 3: "🥉" };
 
 export default async function Ranking({ searchParams }: PageProps<"/ranking">) {
+  await requireFeature("ranking");
   const me = await requireUser();
   const staff = me.role !== "mitglied";
   const admin = createAdminClient();

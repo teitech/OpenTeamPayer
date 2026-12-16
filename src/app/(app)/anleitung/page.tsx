@@ -1,12 +1,13 @@
 import { requireUser } from "@/lib/auth";
-import { GUIDE, GUIDE_UPDATED } from "@/lib/guide";
+import { GUIDE_UPDATED, visibleGuide } from "@/lib/guide";
+import { getSettings } from "@/lib/data";
 import { GuideView } from "@/components/GuideView";
 import { fmtDate } from "@/lib/format";
 
 export default async function Anleitung() {
   const me = await requireUser();
   const staff = me.role !== "mitglied";
-  const sections = GUIDE.filter((s) => staff || !s.staff);
+  const sections = visibleGuide(staff, (await getSettings()).features);
   return (
     <div className="space-y-5">
       <div>
