@@ -15,6 +15,7 @@ printf 'Die aktuelle Datenbank wird durch %s ersetzt. Weiter? (ja/nein) ' "$file
 read -r answer
 [ "$answer" = "ja" ] || { echo "Abgebrochen."; exit 1; }
 
+export COMPOSE_FILE=compose.yml:compose.backup.yml
 docker compose stop app cron backup
 # Auch wenn etwas schiefgeht, laufen die Dienste danach wieder.
 trap 'docker compose up -d' EXIT
