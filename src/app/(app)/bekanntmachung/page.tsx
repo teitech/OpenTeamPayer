@@ -1,5 +1,5 @@
-import { requireStaff } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { requireStaff, requireFeature } from "@/lib/auth";
+import { createAdminClient } from "@/lib/db";
 import { Field, Form } from "@/components/Form";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 import { fmtDateTime } from "@/lib/format";
@@ -7,6 +7,7 @@ import { todayBerlin } from "@/lib/schedule";
 import { deleteAnnouncement, saveAnnouncement } from "@/app/actions/announcement";
 
 export default async function Bekanntmachung() {
+  await requireFeature("messages");
   await requireStaff();
   const admin = createAdminClient();
   const { data: a } = await admin.from("announcement").select("*").maybeSingle();

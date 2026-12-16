@@ -1,5 +1,5 @@
 import { requireStaff } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/db";
 import { Field, Form } from "@/components/Form";
 import { bookCash } from "@/app/actions/ledger";
 import { fmtDate, fmtDateTime, fmtEuro } from "@/lib/format";
@@ -26,6 +26,7 @@ export default async function Kasse() {
 
   return (
     <div className="space-y-5">
+      <h1 className="text-2xl font-bold">Kasse</h1>
       <section className="card">
         <p className="muted font-semibold">Kassenstand (bestätigte Einzahlungen − Ausgaben)</p>
         <p className="text-4xl font-extrabold text-mint">{fmtEuro(saldo)}</p>

@@ -1,9 +1,12 @@
 import Link from "next/link";
 import pkg from "../../package.json";
 import { CoinCupLogo } from "./CoinCupLogo";
+import { getSettings } from "@/lib/data";
+import { linkify } from "@/lib/settings";
 
-/** Zeigt die aktive Version (aus package.json, passend zum Git-Tag vX.Y.Z) und den Entwickler. */
-export function AppFooter({ animatedLogo = false, guide = false }: { animatedLogo?: boolean; guide?: boolean }) {
+/** Fest sind nur Name, Version und Anleitung; der restliche Text kommt aus den Einstellungen. */
+export async function AppFooter({ animatedLogo = false, guide = false }: { animatedLogo?: boolean; guide?: boolean }) {
+  const { footerText } = await getSettings();
   return (
     <footer className="muted text-sm text-center py-3 space-y-1">
       {animatedLogo ? (
@@ -15,12 +18,17 @@ export function AppFooter({ animatedLogo = false, guide = false }: { animatedLog
       <p>
         <span className="text-mint font-semibold">TeamPayer</span> • Version {pkg.version}
       </p>
-      <p>
-        Open Source unter MIT-Lizenz •{" "}
-        <a href="https://github.com/teitech/OpenTeamPayer" target="_blank" rel="noopener noreferrer" className="text-accent underline">
-          GitHub
-        </a>
-      </p>
+      {footerText.split("\n").map((line, i) => (
+        <p key={i} className="break-words">
+          {linkify(line).map((p, j) =>
+            p.href ? (
+              <a key={j} href={p.href} target="_blank" rel="noopener noreferrer" className="text-accent underline">{p.text}</a>
+            ) : (
+              p.text
+            ),
+          )}
+        </p>
+      ))}
       {guide && (
         <p className="pt-2">
           <Link href="/anleitung" className="btn btn-ghost">📖 Anleitung</Link>

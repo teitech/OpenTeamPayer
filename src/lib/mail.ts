@@ -65,7 +65,7 @@ export async function sendWelcome(p: { email: string; gender: Gender; first_name
     `E-Mail: ${p.email}`,
     `Vorläufiges Passwort: ${tempPassword}`,
     "",
-    "Das vorläufige Passwort ist 7 Tage gültig. Nach der ersten Anmeldung musst du ein eigenes, sicheres Passwort (mindestens 10 Zeichen) festlegen.",
+    "Das vorläufige Passwort ist 7 Tage gültig. Nach der ersten Anmeldung musst du ein eigenes, sicheres Passwort (mindestens 12 Zeichen, gern ein kurzer Satz) festlegen.",
     "",
     privacyNote,
   ]);
@@ -81,4 +81,21 @@ export async function sendPasswordReset(p: { email: string; gender: Gender; firs
     `Vorläufiges Passwort: ${tempPassword}`,
     "Es ist 7 Tage gültig; du musst nach der Anmeldung ein neues Passwort festlegen.",
   ]);
+}
+
+/** Sicherheitshinweis an die Person (Passwort/2FA/E-Mail geändert). Fehler werden nur protokolliert. */
+export async function sendSecurityNotice(p: { email: string; gender: Gender; first_name: string }, what: string) {
+  const when = new Date().toLocaleString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
+  try {
+    await sendMail(p.email, "TeamPayer: Sicherheitshinweis zu deinem Konto", [
+      greeting(p.gender, p.first_name),
+      "",
+      `${what} (${when} Uhr).`,
+      "",
+      "Warst du das? Dann ist alles in Ordnung und du musst nichts tun.",
+      "Falls nicht: Setze sofort über „Passwort vergessen?“ ein neues Passwort und melde dich bei Kassenwart oder Admin.",
+    ]);
+  } catch {
+    // Hinweis-Mail ist nicht kritisch; Fehler steht im Server-Protokoll.
+  }
 }

@@ -1,11 +1,12 @@
 import "server-only";
-import { createAdminClient } from "./supabase/admin";
+import { createAdminClient } from "./db";
 import { addDays, addMonths, priceFor, INTERVAL_MONTHS, type Schedule } from "./schedule";
 import { balance, isOverdue, type LedgerEntry } from "./ledger";
 import { formatEuro, greeting, sendMail, type Gender } from "./mail";
 import { fmtDate } from "./format";
 import { archivePast, fillSeries } from "./events";
 import { fmtEventDate, fmtTime } from "./eventtime";
+import { getSettings } from "./data";
 
 type Result = { claims: number; dueMails: number; reminders: number; staffMails: number; eventsCreated: number; eventsArchived: number; eventReminders: number; errors: string[] };
 
@@ -127,6 +128,7 @@ export async function runDaily(today: string): Promise<Result> {
   }
 
   // 5) Termine: Serien auffüllen, vergangene aufräumen, Erinnerung am Tag vorher an Mitglieder ohne Antwort
+  if (!(await getSettings()).features.events) return res;
   try {
     res.eventsArchived = await archivePast(admin, today);
     res.eventsCreated = await fillSeries(admin, today);

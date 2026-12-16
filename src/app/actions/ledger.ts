@@ -1,11 +1,14 @@
 "use server";
 
+import { audit } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/db";
 import { isIsoDate, parseAmount } from "@/lib/money";
 import { todayBerlin } from "@/lib/schedule";
 import { formatEuro, sendMail, greeting } from "@/lib/mail";
+import { getSettings } from "@/lib/data";
+import { DISABLED_MESSAGE } from "@/lib/settings";
 import type { FormState } from "./auth";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -93,6 +96,7 @@ export async function bookCharge(_: FormState, f: FormData): Promise<FormState> 
 /** Auszahlung von Guthaben, oder Vorschuss/Leihe über das Guthaben hinaus: Konto belasten und Kasse in einem Schritt (atomar in der Datenbank). */
 export async function bookPayout(_: FormState, f: FormData): Promise<FormState> {
   const actor = await requireStaff();
+  if (!(await getSettings()).features.payout) return { error: DISABLED_MESSAGE };
   const memberId = str(f, "member_id");
   const b = readBooking(f, true);
   if ("error" in b) return b;
@@ -135,6 +139,7 @@ export async function reverseEntry(_: FormState, f: FormData): Promise<FormState
   if (entry.member_id === actor.id) return { error: "Eigene Buchungen darf eine andere Person stornieren." };
   const { error } = await admin.rpc("reverse_ledger", { p_id: id, p_note: note, p_actor: actor.id });
   if (error) return { error: error.message.includes("duplicate") ? "Diese Buchung wurde bereits storniert." : error.message };
+  await audit(actor.id, "storno", entry.member_id, { buchung: id, typ: entry.type, grund: note.slice(0, 200) });
   refresh(entry.member_id);
   return { ok: "Storniert." };
 }

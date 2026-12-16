@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/db";
 import { loadEntries, openBalance } from "@/lib/data";
 import { formatEuro, greeting, sendMail, type Gender } from "@/lib/mail";
 import { renderTemplate, unknownPlaceholders } from "@/lib/mailtemplate";

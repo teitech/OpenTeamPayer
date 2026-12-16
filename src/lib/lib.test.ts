@@ -224,7 +224,7 @@ describe("Ranking", () => {
   });
 });
 
-import { holidayName } from "./eventtime";
+import { holidayName } from "./holidays";
 
 describe("Feiertage Niedersachsen", () => {
   it("kennt feste und bewegliche Feiertage", () => {

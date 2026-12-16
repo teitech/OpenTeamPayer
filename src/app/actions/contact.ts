@@ -3,16 +3,19 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/db";
 import { sendMail } from "@/lib/mail";
 import { CONTACT_LIMIT_PER_HOUR, CONTACT_TOPICS, CONTACT_MAX_LENGTH } from "@/lib/contact";
 import pkg from "../../../package.json";
+import { getSettings } from "@/lib/data";
+import { DISABLED_MESSAGE } from "@/lib/settings";
 import type { FormState } from "./auth";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
 export async function sendContact(_: FormState, f: FormData): Promise<FormState> {
   const me = await requireUser();
+  if (!(await getSettings()).features.messages) return { error: DISABLED_MESSAGE };
   const toAdmin = !!f.get("to_admin");
   const toKassenwart = !!f.get("to_kassenwart");
   const topic = str(f, "topic");

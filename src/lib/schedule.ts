@@ -51,7 +51,7 @@ export function dueAmount(monthlyAmount: number, schedule: Schedule): number {
   return Math.round(monthlyAmount * 100) * months / 100;
 }
 
-/** Preisfelder eines Zahlungsmodells (Supabase liefert numeric teils als String, leer = null). */
+/** Preisfelder eines Zahlungsmodells (numeric kann als Zahl oder Text kommen, leer = null). */
 export type ModelPrices = {
   monthly_amount: number | string;
   price_quarterly?: number | string | null;

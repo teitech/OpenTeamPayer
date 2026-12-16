@@ -1,5 +1,5 @@
 import { requireStaff } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/db";
 import { MemberForm } from "@/components/MemberForm";
 import { createMember } from "@/app/actions/members";
 

@@ -1,0 +1,10 @@
+# Nichts Vertrauliches und nichts Gebautes ins Image
+.env*
+.git
+.next
+node_modules
+backups
+docs
+*.md
+*.tsbuildinfo
+.DS_Store

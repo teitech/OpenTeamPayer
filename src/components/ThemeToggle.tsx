@@ -4,7 +4,7 @@ export function ThemeToggle() {
   return (
     <button
       type="button"
-      className="btn btn-ghost"
+      className="btn btn-ghost w-full !px-2"
       aria-label="Zwischen dunklem und hellem Design wechseln"
       onClick={() => {
         const dark = document.documentElement.classList.toggle("dark");

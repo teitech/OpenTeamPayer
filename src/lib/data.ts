@@ -1,5 +1,7 @@
 import "server-only";
-import { createAdminClient } from "./supabase/admin";
+import { cache } from "react";
+import { toSettings } from "./settings";
+import { createAdminClient } from "./db";
 import type { EntryRow } from "@/components/EntryTable";
 import { balance, type LedgerEntry } from "./ledger";
 
@@ -14,6 +16,12 @@ export async function loadEntries(client: Reader, memberId: string): Promise<Ent
     .order("created_at", { ascending: false });
   return ((data ?? []) as EntryRow[]).map((e) => ({ ...e, amount: Number(e.amount) }));
 }
+
+/** Einstellungen der Installation (einmal pro Request gelesen). */
+export const getSettings = cache(async () => {
+  const { data } = await createAdminClient().from("app_settings").select("*").maybeSingle();
+  return toSettings(data);
+});
 
 /** Namen der Bestätiger und Bucher (nur Anzeigename, serverseitig geholt). */
 export async function loadNames(entries: EntryRow[]): Promise<Record<string, string>> {

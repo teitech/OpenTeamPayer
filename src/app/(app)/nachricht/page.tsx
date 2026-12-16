@@ -1,11 +1,12 @@
-import { requireUser } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { requireUser, requireFeature } from "@/lib/auth";
+import { createAdminClient } from "@/lib/db";
 import { Form } from "@/components/Form";
 import { fmtDateTime } from "@/lib/format";
 import { CONTACT_LIMIT_PER_HOUR, CONTACT_MAX_LENGTH, CONTACT_TOPICS } from "@/lib/contact";
 import { sendContact } from "@/app/actions/contact";
 
 export default async function Nachricht() {
+  await requireFeature("messages");
   const me = await requireUser();
   const since = new Date(Date.now() - 3600_000).toISOString();
   const { data } = await createAdminClient().from("contact_log").select("created_at").eq("sender_id", me.id).gte("created_at", since).order("created_at");

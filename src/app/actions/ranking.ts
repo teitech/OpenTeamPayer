@@ -2,10 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/db";
 import { todayBerlin } from "@/lib/schedule";
 import { berlinToUtcMs, fmtTime } from "@/lib/eventtime";
 import { rankStandings, shoppingPoints } from "@/lib/ranking";
+import { getSettings } from "@/lib/data";
+import { DISABLED_MESSAGE } from "@/lib/settings";
 import type { FormState } from "./auth";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -17,6 +19,7 @@ const thisYear = () => Number(todayBerlin().slice(0, 4));
 /** Einkauf bestätigen (Punkt vergeben) oder als „nicht durchgeführt“ verwerfen. Eigene Einkäufe bestätigt eine andere Person. */
 export async function confirmShopping(_: FormState, f: FormData): Promise<FormState> {
   const actor = await requireStaff();
+  if (!(await getSettings()).features.ranking) return { error: DISABLED_MESSAGE };
   const eventId = str(f, "event_id");
   const memberId = str(f, "member_id");
   const decision = str(f, "decision");
@@ -48,6 +51,7 @@ export async function confirmShopping(_: FormState, f: FormData): Promise<FormSt
 
 export async function saveReward(_: FormState, f: FormData): Promise<FormState> {
   const me = await requireStaff();
+  if (!(await getSettings()).features.ranking) return { error: DISABLED_MESSAGE };
   const season = Number(str(f, "season")) || thisYear();
   const reward = str(f, "reward");
   const admin = createAdminClient();
@@ -66,6 +70,7 @@ export async function saveReward(_: FormState, f: FormData): Promise<FormState> 
 /** Admin/Kassenwart: Punkte anderer Mitglieder ergänzen oder abziehen, immer mit Begründung (eigene Punkte ändert eine andere Person). */
 export async function adjustPoints(_: FormState, f: FormData): Promise<FormState> {
   const me = await requireStaff();
+  if (!(await getSettings()).features.ranking) return { error: DISABLED_MESSAGE };
   if (str(f, "member_id") === me.id) return { error: "Eigene Punkte darf eine andere Person (Admin/Kassenwart) korrigieren." };
   const points = Number(str(f, "points"));
   const note = str(f, "note");
@@ -83,6 +88,7 @@ export async function adjustPoints(_: FormState, f: FormData): Promise<FormState
 /** Admin/Kassenwart: Die Top 3 (mit Gleichstand) eines Jahres als Gewinner festhalten. */
 export async function closeSeason(_: FormState, f: FormData): Promise<FormState> {
   await requireStaff();
+  if (!(await getSettings()).features.ranking) return { error: DISABLED_MESSAGE };
   const season = Number(str(f, "season"));
   if (!Number.isInteger(season) || season < 2020 || season > thisYear()) return { error: "Bitte ein gültiges Jahr angeben." };
   const admin = createAdminClient();

@@ -2,12 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { requireStaff, requireUser } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/db";
 import { isIsoDate } from "@/lib/money";
 import { todayBerlin } from "@/lib/schedule";
 import { CANCEL_REASONS, berlinToUtcMs, fmtEventDate, fmtTime, isLocked, lockMs } from "@/lib/eventtime";
 import { greeting, sendMail, type Gender } from "@/lib/mail";
 import { MAX_UPCOMING, fillSeries } from "@/lib/events";
+import { getSettings } from "@/lib/data";
+import { DISABLED_MESSAGE } from "@/lib/settings";
 import type { FormState } from "./auth";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -23,6 +25,7 @@ function refresh() {
 /** Antwort auf einen Termin. Mitglieder antworten für sich; Admin/Kassenwart dürfen für andere eintragen (auch nach Anmeldeschluss). */
 export async function saveResponse(_: FormState, f: FormData): Promise<FormState> {
   const me = await requireUser();
+  if (!(await getSettings()).features.events) return { error: DISABLED_MESSAGE };
   const memberId = str(f, "member_id") || me.id;
   const forOther = memberId !== me.id;
   if (forOther && me.role === "mitglied") return { error: "Keine Berechtigung." };
@@ -67,6 +70,7 @@ function readEvent(f: FormData) {
 
 export async function createEvent(_: FormState, f: FormData): Promise<FormState> {
   const me = await requireStaff();
+  if (!(await getSettings()).features.events) return { error: DISABLED_MESSAGE };
   const e = readEvent(f);
   if ("error" in e) return e;
   const date = str(f, "event_date");
@@ -83,6 +87,7 @@ export async function createEvent(_: FormState, f: FormData): Promise<FormState>
 
 export async function createSeries(_: FormState, f: FormData): Promise<FormState> {
   const me = await requireStaff();
+  if (!(await getSettings()).features.events) return { error: DISABLED_MESSAGE };
   const e = readEvent(f);
   if ("error" in e) return e;
   const weekday = Number(str(f, "weekday"));
@@ -100,6 +105,7 @@ export async function createSeries(_: FormState, f: FormData): Promise<FormState
 /** Termin ausfallen lassen (mit Grund) oder wieder aktivieren. Betroffene (Zusagen, Einkäufer) bekommen eine Mail. */
 export async function setEventStatus(_: FormState, f: FormData): Promise<FormState> {
   const actor = await requireStaff();
+  if (!(await getSettings()).features.events) return { error: DISABLED_MESSAGE };
   const eventId = str(f, "id");
   const cancel = !!f.get("cancelled");
   const admin = createAdminClient();
@@ -147,6 +153,7 @@ export async function setEventStatus(_: FormState, f: FormData): Promise<FormSta
 /** Anmeldeschluss eines einzelnen Termins ändern (auch nach Ablauf, z. B. um die Anmeldung wieder zu öffnen). Keine Mail. */
 export async function setDeadline(_: FormState, f: FormData): Promise<FormState> {
   await requireStaff();
+  if (!(await getSettings()).features.events) return { error: DISABLED_MESSAGE };
   const dl = str(f, "deadline_hours");
   const hours = dl === "" ? null : Number(dl);
   if (hours !== null && (!Number.isInteger(hours) || hours < 0 || hours > 168)) return { error: "Bitte ganze Stunden zwischen 0 und 168 angeben oder leer lassen (= bis zum Beginn)." };
@@ -163,6 +170,7 @@ export async function setDeadline(_: FormState, f: FormData): Promise<FormState>
 
 export async function deleteEvent(_: FormState, f: FormData): Promise<FormState> {
   await requireStaff();
+  if (!(await getSettings()).features.events) return { error: DISABLED_MESSAGE };
   const { error } = await createAdminClient().from("events").delete().eq("id", str(f, "id"));
   if (error) return { error: error.message };
   refresh();
@@ -171,6 +179,7 @@ export async function deleteEvent(_: FormState, f: FormData): Promise<FormState>
 
 export async function endSeries(_: FormState, f: FormData): Promise<FormState> {
   await requireStaff();
+  if (!(await getSettings()).features.events) return { error: DISABLED_MESSAGE };
   const { error } = await createAdminClient().from("event_series").update({ active: false }).eq("id", str(f, "id"));
   if (error) return { error: error.message };
   refresh();
@@ -179,6 +188,7 @@ export async function endSeries(_: FormState, f: FormData): Promise<FormState> {
 
 export async function setReminderPref(_: FormState, f: FormData): Promise<FormState> {
   const me = await requireUser();
+  if (!(await getSettings()).features.events) return { error: DISABLED_MESSAGE };
   const { error } = await createAdminClient().from("profiles").update({ event_reminders: !!f.get("event_reminders") }).eq("id", me.id);
   if (error) return { error: error.message };
   revalidatePath("/konto");
@@ -188,6 +198,7 @@ export async function setReminderPref(_: FormState, f: FormData): Promise<FormSt
 /** Sich selbst als Einkäufer für einen Termin eintragen oder wieder austragen. */
 export async function setBuyer(_: FormState, f: FormData): Promise<FormState> {
   const me = await requireUser();
+  if (!(await getSettings()).features.events) return { error: DISABLED_MESSAGE };
   const eventId = str(f, "event_id");
   const admin = createAdminClient();
   const { data: ev } = await admin.from("events").select("id, event_date, event_time, cancelled").eq("id", eventId).maybeSingle();
