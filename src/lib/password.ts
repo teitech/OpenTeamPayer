@@ -1,16 +1,18 @@
 import { randomInt } from "node:crypto";
+import { checkPassword, type PersonalInfo } from "./passwordpolicy";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
 
-export function generateTempPassword(length = 14): string {
+/** Zufälliges vorläufiges Passwort (16 Zeichen ≈ 92 Bit). */
+export function generateTempPassword(length = 16): string {
   return Array.from({ length }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
 }
 
-export function validateNewPassword(pw: string, tempPw?: string): string | null {
-  if (pw.length < 10) return "Das Passwort muss mindestens 10 Zeichen lang sein.";
-  if (tempPw && pw === tempPw) return "Bitte wähle ein anderes Passwort als das vorläufige.";
-  if (!/[a-zA-Z]/.test(pw) || !/[0-9]/.test(pw)) return "Bitte mindestens einen Buchstaben und eine Ziffer verwenden.";
-  return null;
+/** Prüft ein neues Passwort nach den Regeln aus passwordpolicy.ts. Liefert eine Fehlermeldung oder null. */
+export function validateNewPassword(pw: string, info: PersonalInfo = {}, previousPw?: string): string | null {
+  if (previousPw && pw === previousPw) return "Bitte wähle ein anderes Passwort als das bisherige.";
+  const r = checkPassword(pw, info);
+  return r.ok ? null : r.message;
 }
 
 export const TEMP_PASSWORD_DAYS = 7;

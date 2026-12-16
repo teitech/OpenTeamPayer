@@ -3,7 +3,7 @@
  * (und GUIDE_UPDATED anpassen), damit die Anleitung aktuell bleibt.
  * staff = nur für Admin und Kassenwart sichtbar.
  */
-export const GUIDE_UPDATED = "2026-12-15";
+export const GUIDE_UPDATED = "2026-12-16";
 
 export type GuideItem = { title: string; text: string[]; keywords?: string };
 export type GuideSection = { id: string; title: string; icon: string; staff?: boolean; items: GuideItem[] };
@@ -14,11 +14,20 @@ export const GUIDE: GuideSection[] = [
     items: [
       { title: "Anmelden", keywords: "login einloggen passwort vorläufig willkommen", text: [
         "Du meldest dich mit deiner E-Mail-Adresse und deinem Passwort an. Dein Konto legt Admin oder Kassenwart an, selbst registrieren kann man sich nicht.",
-        "Zum Start bekommst du eine Willkommens-Mail mit einem vorläufigen Passwort. Es gilt 7 Tage. Beim ersten Anmelden legst du ein eigenes Passwort mit mindestens 10 Zeichen fest.",
+        "Zum Start bekommst du eine Willkommens-Mail mit einem vorläufigen Passwort. Es gilt 7 Tage. Beim ersten Anmelden legst du ein eigenes Passwort mit mindestens 12 Zeichen fest. Am einfachsten ist ein kurzer Satz aus mehreren Wörtern, Sonderzeichen sind nicht nötig. Eine Anzeige zeigt dir beim Tippen, ob es stark genug ist. Namen, deine E-Mail-Adresse, „TeamPayer“ und häufige Passwörter werden abgelehnt.",
       ] },
       { title: "Passwort vergessen", keywords: "reset zurücksetzen link", text: [
         "Auf der Anmeldeseite auf „Passwort vergessen?“ tippen und die E-Mail-Adresse eingeben. Du bekommst einen Link, der eine Stunde gültig ist und nur einmal funktioniert. Nach 5 Fehlversuchen beim Anmelden ist für 15 Minuten Pause.",
         "Alternativ können Admin oder Kassenwart dein Passwort zurücksetzen. Du bekommst dann ein neues vorläufiges Passwort per Mail.",
+      ] },
+      { title: "Zwei-Faktor-Anmeldung", keywords: "2fa zwei faktor authenticator app code handy sicherheit wiederherstellungscode totp", text: [
+        "Mit der Zwei-Faktor-Anmeldung brauchst du beim Anmelden zusätzlich zum Passwort einen 6-stelligen Code aus einer App auf deinem Handy (z. B. Google Authenticator, Microsoft Authenticator, Aegis oder 1Password). Für Teammitglieder ist sie freiwillig, für Admin und Kassenwart Pflicht.",
+        "Einschalten: „Mein Konto“ → „Zwei-Faktor-Anmeldung“ → „Einrichtung starten“, den QR-Code mit der App scannen und den Code eingeben. Danach bekommst du 10 Wiederherstellungscodes. Bewahre sie sicher auf: Jeder funktioniert einmal, falls das Handy nicht zur Hand ist.",
+        "Handy verloren und keine Codes mehr? Dann kann ein Admin die Zwei-Faktor-Anmeldung für dich zurücksetzen. Du richtest sie danach neu ein.",
+      ] },
+      { title: "Angemeldete Geräte", keywords: "sitzung abmelden überall gerät handy fremd", text: [
+        "Unter „Mein Konto“ siehst du, auf welchen Geräten du angemeldet bist, und kannst einzelne oder alle anderen abmelden. Nach einem Passwortwechsel sind alle anderen Geräte automatisch abgemeldet.",
+        "Bei wichtigen Änderungen an deinem Konto (Passwort, Zwei-Faktor-Anmeldung, E-Mail-Adresse) bekommst du zur Sicherheit eine Mail.",
       ] },
       { title: "Helles oder dunkles Design", keywords: "dark mode hell dunkel theme farbe", text: [
         "Oben rechts schaltest du mit dem Knopf „Design“ zwischen dunkel, hell und der Einstellung deines Geräts um.",
@@ -148,6 +157,12 @@ export const GUIDE: GuideSection[] = [
   {
     id: "verwalten", title: "Verwalten (Admin/Kassenwart)", icon: "⚙️", staff: true,
     items: [
+      { title: "Protokoll (nur Admin)", keywords: "protokoll audit log nachvollziehen wer hat rolle storno", text: [
+        "Unter „Protokoll“ steht, wer wann Mitglieder angelegt, Rollen geändert, Passwörter oder die Zwei-Faktor-Anmeldung zurückgesetzt oder Buchungen storniert hat. Die Einträge lassen sich nicht ändern oder löschen.",
+      ] },
+      { title: "Zwei-Faktor-Anmeldung zurücksetzen (nur Admin)", keywords: "2fa handy verloren zurücksetzen code", text: [
+        "Auf der Mitgliedsseite unter „Zugang“ steht, ob die Zwei-Faktor-Anmeldung an ist. Ein Admin kann sie für eine andere Person zurücksetzen, z. B. bei verlorenem Handy, nie für sich selbst. Die Person wird abgemeldet und per Mail informiert.",
+      ] },
       { title: "Mitglied anlegen und ändern", keywords: "neu anlegen stammdaten zahlungsmodell fälligkeit startdatum rolle", text: [
         "Unter „Mitglieder“ legst du ein Mitglied mit Name, E-Mail, Geschlecht, Zahlungsmodell und Fälligkeit an. Es bekommt eine Willkommens-Mail mit vorläufigem Passwort.",
         "Auf der Mitgliedsseite änderst du unter „Stammdaten & Zahlungsmodell“ Modell und Fälligkeit. Rollen vergibt nur ein Admin.",

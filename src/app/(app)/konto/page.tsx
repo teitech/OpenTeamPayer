@@ -7,6 +7,9 @@ import { EntryTable } from "@/components/EntryTable";
 import { Field, Form } from "@/components/Form";
 import { changeEmail } from "@/app/actions/auth";
 import { setReminderPref } from "@/app/actions/events";
+import { endOtherSessions, endSession } from "@/app/actions/security";
+import { listSessions } from "@/lib/session";
+import { describeDevice } from "@/lib/device";
 
 export default async function Konto() {
   const me = await requireUser();
@@ -14,6 +17,8 @@ export default async function Konto() {
   const entries = await loadEntries(db, me.id);
   const names = await loadNames(entries);
   const open = openBalance(entries);
+  const sessions = await listSessions(me.id);
+  const fmt = (iso: string) => new Date(iso).toLocaleString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "short", timeStyle: "short" });
   return (
     <div className="space-y-5">
       <h1 className="text-2xl font-bold">Mein Konto</h1>
@@ -47,8 +52,42 @@ export default async function Konto() {
         </Form>
       </section>
       <section className="card space-y-3">
-        <h2 className="text-xl font-bold">Passwort</h2>
-        <Link href="/passwort-aendern" className="btn btn-ghost">Passwort ändern</Link>
+        <h2 className="text-xl font-bold">Anmeldung und Sicherheit</h2>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/passwort-aendern" className="btn btn-ghost">Passwort ändern</Link>
+          <Link href="/zwei-faktor" className="btn btn-ghost">
+            Zwei-Faktor-Anmeldung: {me.totp_enabled_at ? "an" : "aus"}
+          </Link>
+        </div>
+        {!me.totp_enabled_at && (
+          <p className="muted text-sm">Freiwillig, aber empfohlen: Mit einem Code vom Handy kommt niemand mit einem erratenen Passwort in dein Konto.</p>
+        )}
+        <h3 className="font-bold pt-2">Angemeldete Geräte</h3>
+        <ul className="space-y-2">
+          {sessions.map((s) => (
+            <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-muted/20 pb-2">
+              <span>
+                <span className="font-semibold">{describeDevice(s.userAgent)}</span>
+                {s.current && <span className="text-mint text-sm"> · dieses Gerät</span>}
+                <br />
+                <span className="muted text-sm">
+                  angemeldet {fmt(s.createdAt)} · zuletzt aktiv {fmt(s.lastSeenAt)}{s.ip ? ` · ${s.ip}` : ""}
+                </span>
+              </span>
+              {!s.current && (
+                <form action={endSession}>
+                  <input type="hidden" name="id" value={s.id} />
+                  <button className="btn btn-ghost">Abmelden</button>
+                </form>
+              )}
+            </li>
+          ))}
+        </ul>
+        {sessions.length > 1 && (
+          <form action={endOtherSessions}>
+            <button className="btn btn-ghost">Alle anderen Geräte abmelden</button>
+          </form>
+        )}
       </section>
       <section className="card space-y-3">
         <h2 className="text-xl font-bold">Zahlungshistorie</h2>

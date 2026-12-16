@@ -3,11 +3,14 @@
 import { redirect } from "next/navigation";
 import { createAdminClient, sql } from "@/lib/db";
 import { validateNewPassword } from "@/lib/password";
-import { sendMail, greeting, type Gender } from "@/lib/mail";
+import { sendMail, sendSecurityNotice, greeting, type Gender } from "@/lib/mail";
+import { audit } from "@/lib/audit";
+import { createChallenge, endChallenge, failChallenge, readChallenge, verifySecondFactor } from "@/lib/mfa";
 import { setAccountEmail } from "@/lib/accounts";
 import {
   consumeMailToken,
   createMailToken,
+  peekMailToken,
   createSession,
   destroySession,
   getSessionUserId,
@@ -24,8 +27,8 @@ const LINK_INVALID = "Der Link ist abgelaufen oder wurde schon benutzt. Bitte er
 const appUrl = () => (process.env.APP_URL ?? "").replace(/\/$/, "");
 
 async function account(email: string) {
-  const rows = await sql()`select u.id, u.password_hash, u.banned_until, p.active, p.must_change_password,
-      p.temp_password_expires_at, p.first_name, p.gender
+  const rows = await sql()`select u.id, u.email, u.password_hash, u.banned_until, u.totp_enabled_at, p.active, p.must_change_password,
+      p.temp_password_expires_at, p.first_name, p.last_name, p.gender
     from public.app_users u left join public.profiles p on p.id = u.id
     where lower(u.email) = ${email}`;
   return rows[0];
@@ -48,8 +51,35 @@ export async function login(_: FormState, formData: FormData): Promise<FormState
   if (u.must_change_password && u.temp_password_expires_at && new Date(u.temp_password_expires_at) < new Date()) {
     return { error: "Das vorläufige Passwort ist abgelaufen. Bitte Kassenwart oder Admin um ein neues bitten." };
   }
+  if (u.totp_enabled_at) {
+    await createChallenge(u.id);
+    redirect("/login/code");
+  }
   await recordAttempt(email, true);
   await createSession(u.id);
+  redirect(u.must_change_password ? "/passwort-aendern" : "/");
+}
+
+/** Zweiter Schritt der Anmeldung: Code aus der Authenticator-App oder Wiederherstellungscode. */
+export async function loginCode(_: FormState, formData: FormData): Promise<FormState> {
+  const code = String(formData.get("code") ?? "").slice(0, 40);
+  const ch = await readChallenge();
+  if (!ch) return { error: "Die Anmeldung ist abgelaufen. Bitte noch einmal mit Passwort anmelden." };
+  const [u] = await sql()`select u.email, p.must_change_password, p.first_name, p.gender
+    from public.app_users u join public.profiles p on p.id = u.id where u.id = ${ch.userId}`;
+  if (!u || (await isThrottled(String(u.email).toLowerCase()))) return { error: THROTTLED };
+  const how = await verifySecondFactor(ch.userId, code);
+  if (!how) {
+    await recordAttempt(String(u.email).toLowerCase(), false);
+    const left = await failChallenge(ch.id);
+    return { error: left ? "Der Code stimmt nicht. Bitte den aktuellen Code aus der App eingeben." : "Zu viele falsche Codes. Bitte noch einmal mit Passwort anmelden." };
+  }
+  await endChallenge(ch.id);
+  await recordAttempt(String(u.email).toLowerCase(), true);
+  await createSession(ch.userId);
+  if (how === "recovery") {
+    await sendSecurityNotice({ email: u.email, gender: u.gender, first_name: u.first_name }, "Bei deiner Anmeldung wurde ein Wiederherstellungscode verwendet");
+  }
   redirect(u.must_change_password ? "/passwort-aendern" : "/");
 }
 
@@ -63,13 +93,15 @@ export async function changePassword(_: FormState, formData: FormData): Promise<
   const pw2 = String(formData.get("password2") ?? "");
   const current = String(formData.get("current") ?? "");
   if (pw !== pw2) return { error: "Die beiden Passwörter stimmen nicht überein." };
-  const bad = validateNewPassword(pw, current || undefined);
-  if (bad) return { error: bad };
 
   const userId = await getSessionUserId();
   if (!userId) redirect("/login");
-  const [u] = await sql()`select password_hash from public.app_users where id = ${userId}`;
-  if (!current || !(await verifyPassword(current, u?.password_hash))) {
+  const [u] = await sql()`select u.password_hash, p.first_name, p.last_name, p.email, p.gender, p.must_change_password
+    from public.app_users u join public.profiles p on p.id = u.id where u.id = ${userId}`;
+  if (!u) redirect("/login");
+  const bad = validateNewPassword(pw, { firstName: u.first_name, lastName: u.last_name, email: u.email }, current || undefined);
+  if (bad) return { error: bad };
+  if (!current || !(await verifyPassword(current, u.password_hash))) {
     return { error: "Das bisherige Passwort stimmt nicht." };
   }
   await setPassword(userId, pw, { keepCurrentSession: true });
@@ -77,6 +109,11 @@ export async function changePassword(_: FormState, formData: FormData): Promise<
     .from("profiles")
     .update({ must_change_password: false, temp_password_expires_at: null })
     .eq("id", userId);
+  await audit(userId, "passwort_geaendert", userId);
+  // Beim ersten Festlegen (vorläufiges Passwort) keine Warnmail
+  if (!u.must_change_password) {
+    await sendSecurityNotice({ email: u.email, gender: u.gender, first_name: u.first_name }, "Das Passwort deines TeamPayer-Kontos wurde geändert. Alle anderen Geräte wurden abgemeldet");
+  }
   redirect("/");
 }
 
@@ -111,15 +148,26 @@ export async function setNewPassword(_: FormState, formData: FormData): Promise<
   const token = String(formData.get("token") ?? "");
   const pw = String(formData.get("password") ?? "");
   if (pw !== String(formData.get("password2") ?? "")) return { error: "Die beiden Passwörter stimmen nicht überein." };
-  const bad = validateNewPassword(pw);
+  const peek = await peekMailToken(token, "reset");
+  if (!peek) return { error: LINK_INVALID };
+  const [u] = await sql()`select u.totp_enabled_at, p.first_name, p.last_name, p.email, p.gender
+    from public.app_users u join public.profiles p on p.id = u.id where u.id = ${peek.userId}`;
+  const bad = validateNewPassword(pw, { firstName: u?.first_name, lastName: u?.last_name, email: u?.email });
   if (bad) return { error: bad };
   const t = await consumeMailToken(token, "reset");
-  if (!t) return { error: LINK_INVALID };
+  if (!t || !u) return { error: LINK_INVALID };
   await setPassword(t.userId, pw);
   await createAdminClient()
     .from("profiles")
     .update({ must_change_password: false, temp_password_expires_at: null })
     .eq("id", t.userId);
+  await audit(t.userId, "passwort_geaendert", t.userId, { ueber: "Link" });
+  await sendSecurityNotice({ email: u.email, gender: u.gender, first_name: u.first_name }, "Das Passwort deines TeamPayer-Kontos wurde über „Passwort vergessen“ neu gesetzt. Alle Geräte wurden abgemeldet");
+  // Mit Zwei-Faktor-Anmeldung ersetzt der Mail-Link nicht den zweiten Faktor
+  if (u.totp_enabled_at) {
+    await createChallenge(t.userId);
+    redirect("/login/code");
+  }
   await createSession(t.userId);
   redirect("/");
 }
@@ -135,6 +183,9 @@ export async function changeEmail(_: FormState, formData: FormData): Promise<For
   if (String(me.email).toLowerCase() === email) return { error: "Das ist bereits deine E-Mail-Adresse." };
   const [taken] = await sql()`select 1 from public.app_users where lower(email) = ${email}`;
   if (taken) return { error: "Diese E-Mail-Adresse ist bereits vergeben." };
+  const [recent] = await sql()`select 1 from public.password_resets
+    where user_id = ${userId} and purpose = 'email' and created_at > now() - interval '2 minutes'`;
+  if (recent) return { error: "Es wurde gerade erst ein Bestätigungslink verschickt. Bitte kurz warten." };
 
   const token = await createMailToken(userId, "email", email);
   try {
@@ -157,6 +208,7 @@ export async function confirmEmail(_: FormState, formData: FormData): Promise<Fo
   if (!t?.newEmail) return { error: LINK_INVALID };
   const [old] = await sql()`select email, first_name, gender from public.profiles where id = ${t.userId}`;
   if ((await setAccountEmail(t.userId, t.newEmail)) === "exists") return { error: "Diese E-Mail-Adresse ist inzwischen vergeben." };
+  await audit(t.userId, "email_geaendert", t.userId);
   if (old) {
     try {
       await sendMail(old.email, "TeamPayer: E-Mail-Adresse geändert", [

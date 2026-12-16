@@ -12,6 +12,7 @@ import { ROLE_LABELS, formatEuro, greeting, type Gender } from "@/lib/mail";
 import { SendMailForm } from "@/components/SendMailForm";
 import { fmtDate, fmtDateTime } from "@/lib/format";
 import { anonymizeMember, deactivateMember, resetMemberPassword, updateMember } from "@/app/actions/members";
+import { resetTwoFactorFor } from "@/app/actions/security";
 import { bookCharge, bookCredit, bookPayout, confirmPayment } from "@/app/actions/ledger";
 
 export default async function MemberPage({ params }: PageProps<"/mitglieder/[id]">) {
@@ -31,6 +32,8 @@ export default async function MemberPage({ params }: PageProps<"/mitglieder/[id]
   const open = openBalance(entries);
   const isSelf = me.id === id;
   const canAccount = me.role === "admin" || p.role === "mitglied" || isSelf;
+  const { data: acc } = await admin.from("app_users").select("totp_enabled_at").eq("id", id).maybeSingle();
+  const twoFactorOn = Boolean(acc?.totp_enabled_at);
   const today = todayBerlin();
   const amountPrefill = open > 0 ? open.toFixed(2) : "";
 
@@ -211,6 +214,13 @@ export default async function MemberPage({ params }: PageProps<"/mitglieder/[id]
           <Form action={resetMemberPassword} submit="Passwort zurücksetzen (neues vorläufiges Passwort per Mail)" keepValues buttonClass="btn btn-ghost">
             <input type="hidden" name="id" value={id} />
           </Form>
+          <p className="text-sm">Zwei-Faktor-Anmeldung: <strong>{twoFactorOn ? "eingeschaltet" : "aus"}</strong></p>
+          {twoFactorOn && me.role === "admin" && (
+            <Form action={resetTwoFactorFor} submit="Zwei-Faktor-Anmeldung zurücksetzen (z. B. Handy verloren)" keepValues buttonClass="btn btn-ghost" className="space-y-2">
+              <input type="hidden" name="id" value={id} />
+              <p className="muted text-sm">Nur nach Rücksprache mit {p.first_name}. Die Person wird abgemeldet, per Mail informiert und kann die App neu einrichten.</p>
+            </Form>
+          )}
           <Form action={deactivateMember} submit="Mitglied entfernen / deaktivieren" className="space-y-3">
             <input type="hidden" name="id" value={id} />
             <p className="muted text-sm">

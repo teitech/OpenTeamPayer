@@ -2,16 +2,20 @@ import { AuthShell } from "@/components/AuthShell";
 import { Field, Form } from "@/components/Form";
 import { changePassword } from "@/app/actions/auth";
 import { requireUser } from "@/lib/auth";
+import { NewPasswordFields } from "@/components/NewPasswordFields";
 
 export default async function Page() {
-  await requireUser({ allowPasswordChange: true });
+  const me = await requireUser({ allowPasswordChange: true });
   return (
     <AuthShell title="Eigenes Passwort festlegen">
-      <p className="muted">Bitte ersetze das vorläufige Passwort durch ein eigenes, sicheres Passwort.</p>
+      {me.must_change_password ? (
+        <p className="muted">Bitte ersetze das vorläufige Passwort durch ein eigenes, sicheres Passwort.</p>
+      ) : (
+        <p className="muted">Danach bist du auf allen anderen Geräten abgemeldet.</p>
+      )}
       <Form action={changePassword} submit="Passwort speichern">
         <Field label="Bisheriges bzw. vorläufiges Passwort" name="current" type="password" autoComplete="current-password" />
-        <Field label="Neues Passwort" name="password" type="password" autoComplete="new-password" hint="Mindestens 10 Zeichen, mit Buchstaben und Ziffern." />
-        <Field label="Wiederholen" name="password2" type="password" autoComplete="new-password" />
+        <NewPasswordFields info={{ firstName: me.first_name, lastName: me.last_name, email: me.email }} />
       </Form>
     </AuthShell>
   );

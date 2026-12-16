@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { sql } from "./db";
+import { THROTTLE_WINDOW_MIN, throttleState } from "./throttle";
 
 /**
  * Eigene Anmeldung: Konten in app_users (bcrypt, kompatibel zu den bisherigen Supabase-Hashes),
@@ -91,9 +92,6 @@ export async function setPassword(userId: string, pw: string, opts: { keepCurren
 
 // ---------- Anmelde-Bremse ----------
 
-const WINDOW_MIN = 15;
-const MAX_PER_ACCOUNT = 5;
-const MAX_PER_IP = 30;
 
 /** true, wenn für diese Adresse oder IP zu viele Fehlversuche vorliegen. */
 export async function isThrottled(email: string): Promise<boolean> {
@@ -103,8 +101,8 @@ export async function isThrottled(email: string): Promise<boolean> {
       count(*) filter (where lower(email) = ${email}) as by_mail,
       count(*) filter (where ${ip}::text is not null and ip = ${ip}) as by_ip
     from public.login_attempts
-    where not success and created_at > now() - make_interval(mins => ${WINDOW_MIN})`;
-  return Number(r.by_mail) >= MAX_PER_ACCOUNT || Number(r.by_ip) >= MAX_PER_IP;
+    where not success and created_at > now() - make_interval(mins => ${THROTTLE_WINDOW_MIN})`;
+  return throttleState(Number(r.by_mail), Number(r.by_ip)).blocked;
 }
 
 export async function recordAttempt(email: string, success: boolean): Promise<void> {
@@ -140,4 +138,20 @@ export async function consumeMailToken(token: string, purpose: "reset" | "email"
     where token_hash = ${sha256(token)} and purpose = ${purpose} and used_at is null and expires_at > now()
     returning user_id, new_email`;
   return rows[0] ? { userId: rows[0].user_id as string, newEmail: rows[0].new_email as string | null } : null;
+}
+
+/** Eigene Sitzungen für „Angemeldete Geräte“ (id = Hash, nie das Token). */
+export async function listSessions(userId: string) {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value ?? "";
+  const current = token ? sha256(token) : "";
+  const rows = await sql()`select id, created_at, last_seen_at, user_agent, ip from public.sessions
+    where user_id = ${userId} and expires_at > now() order by last_seen_at desc`;
+  return rows.map((r) => ({
+    id: r.id as string,
+    current: r.id === current,
+    createdAt: r.created_at as string,
+    lastSeenAt: r.last_seen_at as string,
+    userAgent: (r.user_agent as string | null) ?? "",
+    ip: (r.ip as string | null) ?? "",
+  }));
 }

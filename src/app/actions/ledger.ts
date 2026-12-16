@@ -1,5 +1,6 @@
 "use server";
 
+import { audit } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { createAdminClient } from "@/lib/db";
@@ -135,6 +136,7 @@ export async function reverseEntry(_: FormState, f: FormData): Promise<FormState
   if (entry.member_id === actor.id) return { error: "Eigene Buchungen darf eine andere Person stornieren." };
   const { error } = await admin.rpc("reverse_ledger", { p_id: id, p_note: note, p_actor: actor.id });
   if (error) return { error: error.message.includes("duplicate") ? "Diese Buchung wurde bereits storniert." : error.message };
+  await audit(actor.id, "storno", entry.member_id, { buchung: id, typ: entry.type, grund: note.slice(0, 200) });
   refresh(entry.member_id);
   return { ok: "Storniert." };
 }

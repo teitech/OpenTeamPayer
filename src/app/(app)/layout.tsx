@@ -20,6 +20,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/nachricht", label: "Nachricht" },
     { href: "/mitglieder", label: staff ? "Mitglieder" : "Team" },
     ...(staff ? [{ href: "/kasse", label: "Kasse" }, { href: "/modelle", label: "Zahlungsmodelle" }, { href: "/vorlagen", label: "Mail-Vorlagen" }, { href: "/bekanntmachung", label: "Bekanntmachung" }] : []),
+    ...(me.role === "admin" ? [{ href: "/protokoll", label: "Protokoll" }] : []),
   ];
   return (
     <div className="mx-auto max-w-5xl p-4 space-y-5">

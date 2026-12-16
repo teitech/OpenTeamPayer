@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { AuthShell } from "@/components/AuthShell";
-import { Field, Form } from "@/components/Form";
+import { Form } from "@/components/Form";
 import { setNewPassword } from "@/app/actions/auth";
 import { peekMailToken } from "@/lib/session";
+import { sql } from "@/lib/db";
+import { NewPasswordFields } from "@/components/NewPasswordFields";
 
 export default async function Page({ searchParams }: PageProps<"/passwort-neu">) {
   const { token } = await searchParams;
@@ -16,12 +18,12 @@ export default async function Page({ searchParams }: PageProps<"/passwort-neu">)
       </AuthShell>
     );
   }
+  const [p] = await sql()`select first_name, last_name, email from public.profiles where id = ${valid.userId}`;
   return (
     <AuthShell title="Neues Passwort festlegen">
       <Form action={setNewPassword} submit="Passwort speichern">
         <input type="hidden" name="token" value={t} />
-        <Field label="Neues Passwort" name="password" type="password" autoComplete="new-password" hint="Mindestens 10 Zeichen, mit Buchstaben und Ziffern." />
-        <Field label="Wiederholen" name="password2" type="password" autoComplete="new-password" />
+        <NewPasswordFields info={{ firstName: p?.first_name, lastName: p?.last_name, email: p?.email }} />
       </Form>
     </AuthShell>
   );

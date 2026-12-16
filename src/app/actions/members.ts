@@ -10,6 +10,7 @@ import { sendPasswordReset, sendWelcome, type Gender } from "@/lib/mail";
 import { isIsoDate } from "@/lib/money";
 import { isRecurring, type Schedule } from "@/lib/schedule";
 import { balance } from "@/lib/ledger";
+import { audit } from "@/lib/audit";
 import type { FormState } from "./auth";
 
 const GENDERS: Gender[] = ["m", "w", "d"];
@@ -99,6 +100,7 @@ export async function createMember(_: FormState, f: FormData): Promise<FormState
     revalidatePath("/mitglieder");
     return { error: `Mitglied wurde angelegt, aber die Willkommens-Mail konnte nicht gesendet werden (${(err as Error).message}). Bitte „Passwort zurücksetzen“ verwenden.` };
   }
+  await audit(actor.id, "mitglied_angelegt", newId, { rolle: role });
   revalidatePath("/mitglieder");
   redirect(`/mitglieder/${newId}`);
 }
@@ -136,6 +138,8 @@ export async function updateMember(_: FormState, f: FormData): Promise<FormState
 
   const { error } = await admin.from("profiles").update(update).eq("id", id);
   if (error) return { error: error.message };
+  if (update.role && update.role !== target.role) await audit(actor.id, "rolle_geaendert", id, { von: target.role, an: update.role });
+  if (update.email && update.email !== target.email) await audit(actor.id, "email_geaendert", id);
   revalidatePath("/mitglieder");
   revalidatePath(`/mitglieder/${id}`);
   return { ok: "Gespeichert." };
@@ -167,6 +171,7 @@ export async function resetMemberPassword(_: FormState, f: FormData): Promise<Fo
     return { error: "Das Passwort konnte nicht zurückgesetzt werden: " + (e as Error).message };
   }
   try {
+    await audit(actor.id, "passwort_zurueckgesetzt", id);
     await sendPasswordReset({ email: t.email, gender: t.gender, first_name: t.first_name }, temp);
   } catch {
     return { error: `Das Passwort wurde zurückgesetzt, aber die Mail an ${t.email} konnte nicht gesendet werden. Bitte noch einmal auslösen.` };
@@ -192,6 +197,7 @@ export async function deactivateMember(_: FormState, f: FormData): Promise<FormS
     const { error: de } = await admin.from("profiles").delete().eq("id", id);
     if (de) return { error: de.message };
     await deleteAccount(id);
+    await audit(actor.id, "mitglied_geloescht", id);
     revalidatePath("/mitglieder");
     redirect("/mitglieder");
   }
@@ -202,12 +208,13 @@ export async function deactivateMember(_: FormState, f: FormData): Promise<FormS
   const { error } = await admin.from("profiles").update({ active: false, schedule: "pausiert", next_due_date: null }).eq("id", id);
   if (error) return { error: error.message };
   await banAccount(id);
+  await audit(actor.id, "mitglied_deaktiviert", id);
   revalidatePath("/mitglieder");
   redirect("/mitglieder");
 }
 
 export async function anonymizeMember(f: FormData): Promise<void> {
-  await requireAdmin();
+  const actor = await requireAdmin();
   const id = str(f, "id");
   const admin = createAdminClient();
   const { data: t } = await admin.from("profiles").select("active").eq("id", id).maybeSingle();
@@ -215,5 +222,6 @@ export async function anonymizeMember(f: FormData): Promise<void> {
   const email = `geloescht-${id}@invalid.example`;
   await setAccountEmail(id, email);
   await admin.from("profiles").update({ first_name: "Gelöschtes", last_name: "Mitglied" }).eq("id", id);
+  await audit(actor.id, "mitglied_anonymisiert", id);
   revalidatePath("/mitglieder");
 }

@@ -30,6 +30,7 @@ async function cleanup() {
     await tx`delete from public.mail_log where member_id = any(${created})`.catch(() => {});
     await tx`delete from public.notifications where member_id = any(${created})`.catch(() => {});
     await tx`delete from public.profiles where id = any(${created})`;
+    await tx`delete from public.audit_log where action = 'e2e_test'`;
     await tx`delete from public.app_users where id = any(${created})`;
   });
 }
@@ -114,6 +115,15 @@ try {
   check("Mitglied kann Kontotabelle (Passwort-Hashes) nicht lesen", !!e);
   e = await tryErr(() => asUser(mem.id, (tx) => tx`select * from public.sessions`));
   check("Mitglied kann Sitzungen nicht lesen", !!e);
+  for (const t of ["recovery_codes", "login_challenges", "audit_log", "password_resets", "login_attempts"]) {
+    e = await tryErr(() => asUser(mem.id, (tx) => tx.unsafe(`select * from public.${t}`)));
+    check(`Mitglied kann ${t} nicht lesen`, !!e);
+  }
+  await svc`insert into public.audit_log (actor_id, action) values (${adm.id}, 'e2e_test')`;
+  e = await tryErr(() => svc`update public.audit_log set action = 'x' where action = 'e2e_test'`);
+  check("Protokoll unveränderlich (UPDATE verboten)", !!e);
+  e = await tryErr(() => svc`delete from public.audit_log where action = 'e2e_test'`);
+  check("Protokoll unveränderlich (DELETE verboten)", !!e);
   const team = await asUser(mem.id, (tx) => tx`select * from public.team_list()`);
   check("team_list: alle aktiven Mitglieder, ohne Beträge", team.length >= 4 && Object.keys(team[0]).sort().join() === "email,first_name,gender,id,in_verzug,last_name,role", Object.keys(team[0] ?? {}).join());
   check("Verzug-Flag: Azubi (10 Tage überfällig) = true", team.find((t) => t.id === mem.id)?.in_verzug === true);
@@ -134,6 +144,10 @@ try {
   // --- Anmeldung über die App ---
   const loginPage = await fetch(BASE + "/", { redirect: "manual" });
   check("Ohne Sitzung: Umleitung zur Anmeldung", loginPage.status === 307 && (loginPage.headers.get("location") ?? "").endsWith("/login"), loginPage.status);
+  const evil = await fetch(BASE + "/login", { method: "POST", headers: { Origin: "https://evil.example" } });
+  check("Fremde Herkunft bei POST -> 403", evil.status === 403, evil.status);
+  const csp = (await fetch(BASE + "/login")).headers.get("content-security-policy") ?? "";
+  check("CSP mit Nonce gesetzt", /script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic'/.test(csp), csp);
   const fake = await fetch(BASE + "/konto", { redirect: "manual", headers: { cookie: "tp_session=gefälscht" } });
   check("Gefälschtes Sitzungs-Cookie: keine Seite", fake.status !== 200 || !(await fake.text()).includes("Mein Konto"), fake.status);
 } catch (err) {
