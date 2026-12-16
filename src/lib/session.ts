@@ -4,7 +4,7 @@ import { cookies, headers } from "next/headers";
 import { createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { sql } from "./db";
-import { THROTTLE_WINDOW_MIN, throttleState } from "./throttle";
+import { clientIp, THROTTLE_WINDOW_MIN, throttleState } from "./throttle";
 
 /**
  * Eigene Anmeldung: Konten in app_users (bcrypt, kompatibel zu den bisherigen Supabase-Hashes),
@@ -33,7 +33,7 @@ export async function verifyPassword(pw: string, hash: string | null | undefined
 
 async function clientInfo() {
   const h = await headers();
-  const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || null;
+  const ip = clientIp(h.get("x-forwarded-for")) || h.get("x-real-ip") || null;
   return { ip, userAgent: h.get("user-agent")?.slice(0, 300) ?? null };
 }
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { checkPassword } from "./passwordpolicy";
 import { currentTotp, hashRecoveryCode, newRecoveryCodes, newTotpSecret, verifyTotp } from "./totp";
 import { open, seal } from "./secretbox";
-import { throttleState } from "./throttle";
+import { clientIp, throttleState } from "./throttle";
 
 describe("Passwortregeln", () => {
   const me = { firstName: "Erika", lastName: "Mustermann", email: "erika.m@example.test" };
@@ -57,5 +57,13 @@ describe("Anmelde-Bremse", () => {
     expect(throttleState(4, 0).blocked).toBe(false);
     expect(throttleState(5, 0).blocked).toBe(true);
     expect(throttleState(0, 30).blocked).toBe(true);
+  });
+});
+
+describe("Adresse des Aufrufers", () => {
+  it("nimmt den Eintrag des eigenen Proxys, nicht den vom Aufrufer gesetzten", () => {
+    expect(clientIp("1.2.3.4, 203.0.113.7")).toBe("203.0.113.7");
+    expect(clientIp("203.0.113.7")).toBe("203.0.113.7");
+    expect(clientIp(null)).toBeNull();
   });
 });

@@ -73,7 +73,7 @@ Neue Datenbank-Änderungen werden beim Start automatisch eingespielt. Vorher ein
 ## Von einer TeamPayer-Installation auf Supabase umziehen
 `scripts/import-supabase.mjs` übernimmt alle Daten samt Passwörtern. Die Ziel-Datenbank wird dabei **geleert**, die Quelle nur gelesen.
 
-Für Probeläufe **vorher** verhindern, dass Mitglieder doppelte Mails bekommen: `SMTP_HOST=mailpit`, `SMTP_PORT=1025` in `.env` und mit `docker compose --profile test up -d` starten.
+Für Probeläufe **vorher** verhindern, dass Mitglieder doppelte Mails bekommen: `SMTP_HOST=mailpit`, `SMTP_PORT=1025` in `.env` und mit `docker compose --profile caddy --profile test up -d` starten (bei eigenem Proxy ohne `--profile caddy`).
 
 ```bash
 docker compose stop app cron
@@ -95,19 +95,29 @@ docker compose run --rm tools node scripts/resend-temp-password.mjs <email>
 Sind zusätzlich Handy und Wiederherstellungscodes weg und kein zweiter Admin da: `--zwei-faktor-aus` anhängen.
 
 ## Eigener Reverse Proxy
-Wenn schon ein Reverse Proxy läuft (NAS, Traefik, nginx): den Dienst `caddy` weglassen und in einer Datei `compose.override.yml` den App-Port nur lokal freigeben:
-```yaml
-services:
-  app:
-    ports: ["127.0.0.1:3000:3000"]
+Wenn schon ein Reverse Proxy läuft (Nginx Proxy Manager, Traefik, nginx, Caddy, NAS), in `.env`:
+
+| Eintrag | Wert |
+|---|---|
+| `COMPOSE_PROFILES` | leer (der mitgelieferte Caddy startet dann nicht) |
+| `APP_BIND` | `127.0.0.1:3000`, wenn der Proxy direkt auf diesem Server läuft; sonst `<IP-dieses-Servers>:3000` |
+| `APP_URL` | die öffentliche Adresse mit `https://` |
+
+Danach wie gewohnt `docker compose up -d --build`. Ein Proxy, der selbst in Docker läuft, erreicht `127.0.0.1` des Servers nicht: dann die IP des Servers in `APP_BIND` eintragen.
+
+Der Proxy muss
+- HTTPS bereitstellen und auf `http://<APP_BIND>` weiterleiten,
+- die Adresse des Aufrufers in `X-Forwarded-For` setzen oder anhängen (nginx und Nginx Proxy Manager tun das),
+- `/api/cron` von außen sperren. In nginx bzw. im Nginx Proxy Manager unter „Advanced“:
+
+```nginx
+location /api/cron { return 404; }
 ```
-Start mit `docker compose up -d app cron backup`. `APP_URL` in `.env` auf die öffentliche `https://`-Adresse setzen. Der Proxy muss
-- HTTPS bereitstellen,
-- `X-Forwarded-For` mit der echten Adresse **überschreiben** (nicht anhängen), sonst lässt sich die Anmelde-Bremse umgehen,
-- `/api/cron` von außen sperren.
+
+Ist `APP_BIND` eine Netzwerk-Adresse, die App **nie** per Portfreigabe direkt ins Internet stellen: nur der Proxy gehört nach außen.
 
 ## Ausprobieren ohne Domain und Postfach
-In `.env`: `DOMAIN=localhost`, `SMTP_HOST=mailpit`, `SMTP_PORT=1025`, dann `docker compose --profile test up -d --build`. Die App läuft unter https://localhost (der Browser warnt wegen des selbst erstellten Zertifikats), alle Mails landen unter http://localhost:8025.
+In `.env`: `DOMAIN=localhost`, `SMTP_HOST=mailpit`, `SMTP_PORT=1025`, dann `docker compose --profile caddy --profile test up -d --build`. Die App läuft unter https://localhost (der Browser warnt wegen des selbst erstellten Zertifikats), alle Mails landen unter http://localhost:8025.
 
 ## Sicherheit
 - Server und Images aktuell halten.
