@@ -1,4 +1,4 @@
-# TeamPayer im Homelab. Anleitung: docs/INSTALL.md
+# TeamPayer im Homelab, hinter deinem eigenen Reverse Proxy. Anleitung: docs/INSTALL.md
 name: teampayer
 
 x-env: &db-url
@@ -6,7 +6,7 @@ x-env: &db-url
 
 x-app-env: &app-env
   <<: *db-url
-  APP_URL: ${APP_URL:-https://${DOMAIN:?DOMAIN fehlt}}
+  APP_URL: ${APP_URL:?APP_URL fehlt (öffentliche Adresse mit https://)}
   SMTP_HOST: ${SMTP_HOST:-}
   SMTP_PORT: ${SMTP_PORT:-587}
   SMTP_USER: ${SMTP_USER:-}
@@ -51,7 +51,7 @@ services:
     <<: *hardening
     build: { context: ., target: app }
     image: teampayer-app
-    # Nur auf diesem Rechner erreichbar; für einen Proxy auf einem anderen Gerät APP_BIND setzen.
+    # Hierhin leitet dein Reverse Proxy weiter. Standard: nur auf diesem Rechner erreichbar.
     ports:
       - "${APP_BIND:-127.0.0.1:3000}:3000"
     environment:
@@ -96,23 +96,6 @@ services:
     depends_on:
       app: { condition: service_healthy }
 
-  # Eigener Proxy mit Zertifikat; bei vorhandenem Proxy COMPOSE_PROFILES in .env leeren.
-  caddy:
-    <<: *hardening
-    profiles: [caddy]
-    image: caddy:2-alpine
-    cap_add: [NET_BIND_SERVICE]
-    environment:
-      DOMAIN: ${DOMAIN}
-    ports:
-      - "${HTTP_PORT:-80}:80"
-      - "${HTTPS_PORT:-443}:443"
-    volumes:
-      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data
-      - caddy-config:/config
-    depends_on: [app]
-
   backup:
     <<: *hardening
     build: { context: docker, dockerfile: backup.Dockerfile }
@@ -143,5 +126,3 @@ services:
 
 volumes:
   db-data:
-  caddy-data:
-  caddy-config:

@@ -12,5 +12,5 @@ sed -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(random)/" \
     -e "s/^BACKUP_GID=.*/BACKUP_GID=$(id -g)/" \
     .env.docker.example > .env
 mkdir -p backups
-echo ".env angelegt. Jetzt DOMAIN, SMTP_* und MAIL_FROM eintragen."
+echo ".env angelegt. Jetzt APP_URL, APP_BIND, SMTP_* und MAIL_FROM eintragen."
 echo "Wichtig: .env (vor allem APP_SECRET) zusätzlich an einem sicheren Ort aufbewahren."
