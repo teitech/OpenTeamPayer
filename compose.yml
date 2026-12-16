@@ -39,8 +39,7 @@ services:
       retries: 20
 
   migrate:
-    build: { context: ., target: tools }
-    image: teampayer-tools
+    image: ghcr.io/teitech/openteampayer-tools:${IMAGE_TAG:-latest}
     environment: *db-url
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
@@ -49,8 +48,7 @@ services:
 
   app:
     <<: *hardening
-    build: { context: ., target: app }
-    image: teampayer-app
+    image: ghcr.io/teitech/openteampayer:${IMAGE_TAG:-latest}
     # Hierhin leitet dein Reverse Proxy weiter. Standard: nur auf diesem Rechner erreichbar.
     ports:
       - "${APP_BIND:-127.0.0.1:3000}:3000"
@@ -74,8 +72,7 @@ services:
   # Verwaltungs-Skripte mit Mail-Einstellungen, nur bei Bedarf:
   # docker compose run --rm tools node scripts/bootstrap-admin.mjs <email> <vorname> <nachname> <m|w|d>
   tools:
-    build: { context: ., target: tools }
-    image: teampayer-tools
+    image: ghcr.io/teitech/openteampayer-tools:${IMAGE_TAG:-latest}
     profiles: [tools]
     environment: *app-env
     security_opt: ["no-new-privileges:true"]
@@ -86,10 +83,11 @@ services:
 
   cron:
     <<: *hardening
-    build: { context: ., target: tools }
-    image: teampayer-tools
+    image: ghcr.io/teitech/openteampayer-tools:${IMAGE_TAG:-latest}
     command: ["node", "scripts/cron-loop.mjs"]
+    # Im Terminal dieses Containers laufen auch die Verwaltungs-Skripte (ersten Admin anlegen).
     environment:
+      <<: *app-env
       CRON_SECRET: ${CRON_SECRET}
       CRON_HOUR: ${CRON_HOUR:-7}
     read_only: true
@@ -98,9 +96,8 @@ services:
 
   backup:
     <<: *hardening
-    build: { context: docker, dockerfile: backup.Dockerfile }
-    image: teampayer-backup
-    user: "${BACKUP_UID:-1000}:${BACKUP_GID:-1000}"
+    image: ghcr.io/teitech/openteampayer-backup:${IMAGE_TAG:-latest}
+    user: "${BACKUP_UID:-0}:${BACKUP_GID:-0}"
     environment:
       PGHOST: db
       PGUSER: teampayer
@@ -112,7 +109,7 @@ services:
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
       BACKUP_KEEP_MONTHS: ${BACKUP_KEEP_MONTHS:-6}
     volumes:
-      - ./backups:/backups
+      - ${BACKUP_DIR:-./backups}:/backups
     depends_on:
       db: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }

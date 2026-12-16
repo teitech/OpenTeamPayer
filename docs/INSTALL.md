@@ -23,6 +23,14 @@ location /api/cron { return 404; }
 ```
 
 ## 2. Installieren
+Die fertigen Images liegen in der GitHub-Registry (`ghcr.io`, 64-Bit Intel/AMD). Solange sie privat sind, braucht der Server einmalig eine Anmeldung: auf GitHub ein Token (classic) nur mit dem Recht `read:packages` erzeugen, dann `docker login ghcr.io -u <github-name>` (in Dockhand oder Portainer unter den Registries eintragen).
+
+### Variante A: Dockhand, Portainer oder ähnlich
+1. Neuen Stack anlegen und den Inhalt von `compose.yml` einfügen.
+2. Den Inhalt von `.env.docker.example` als Umgebungsvariablen einfügen und ausfüllen (Tabelle unten). Die drei Geheimnisse je mit `openssl rand -hex 32` erzeugen.
+3. Stack erstellen und starten.
+
+### Variante B: Terminal
 ```bash
 git clone https://github.com/teitech/OpenTeamPayer.git teampayer
 ```
@@ -46,11 +54,12 @@ Ein Proxy, der selbst in Docker läuft, erreicht `127.0.0.1` des Servers nicht: 
 **`.env` zusätzlich sicher aufbewahren** (z. B. im Passwort-Manager). Ohne `APP_SECRET` funktionieren die Zwei-Faktor-Anmeldungen nach einer Wiederherstellung nicht mehr. Er darf nie geändert werden. Er ist nicht Teil der Datensicherung.
 
 ```bash
-docker compose up -d --build
+docker compose up -d
 ```
-Beim ersten Start wird das Image gebaut und die Datenbank eingerichtet. Kontrolle mit `docker compose ps`.
+Beim ersten Start werden die Images geladen und die Datenbank eingerichtet. Wer selbst bauen will: `docker compose -f compose.yml -f compose.build.yml up -d --build`. Kontrolle mit `docker compose ps`.
 
 ## 3. Ersten Admin anlegen
+In Dockhand oder Portainer: Terminal des Containers `cron` öffnen und `node scripts/bootstrap-admin.mjs <email> <vorname> <nachname> <m|w|d>` ausführen. Im Terminal:
 ```bash
 docker compose run --rm tools node scripts/bootstrap-admin.mjs <email> <vorname> <nachname> <m|w|d>
 ```
@@ -59,7 +68,7 @@ Das vorläufige Passwort kommt per Mail (mit `--ausgeben` stattdessen im Termina
 Danach unter **Einstellungen**: Module, Bundesland, Kulanztage und Footer-Text.
 
 ## 4. Datensicherung
-Der Dienst `backup` sichert täglich (Uhrzeit `BACKUP_HOUR`) nach `backups/`: die letzten 14 Tage und je eine pro Monat für 6 Monate.
+Der Dienst `backup` sichert täglich (Uhrzeit `BACKUP_HOUR`) nach `backups/` (anderer Ordner: `BACKUP_DIR`): die letzten 14 Tage und je eine pro Monat für 6 Monate.
 
 **Verschlüsseln (empfohlen).** Schlüsselpaar auf deinem eigenen Rechner erzeugen (`age-keygen -o teampayer-schluessel.txt`, Programm: [age](https://github.com/FiloSottile/age)). Den angezeigten öffentlichen Schlüssel (`age1…`) als `BACKUP_AGE_RECIPIENT` in `.env` eintragen, dann `docker compose up -d`. Die Schlüsseldatei bleibt bei dir, **nicht** auf dem Server. Ohne sie sind die Sicherungen nicht mehr lesbar.
 
@@ -73,16 +82,16 @@ Die Sicherungen enthalten personenbezogene Daten. Kopiere den Ordner `backups/` 
 ```bash
 scripts/restore.sh backups/daily/<datei> teampayer-schluessel.txt
 ```
-(Ohne Verschlüsselung ohne Schlüsseldatei.) Die aktuelle Datenbank wird dabei ersetzt. Auf einem neuen Server: zuerst Schritt 2 mit der **alten** `.env`, dann die Sicherung nach `backups/daily/` kopieren und wiederherstellen. Probiere das einmal aus, bevor du es brauchst.
+(Ohne Verschlüsselung ohne Schlüsseldatei. Bei Variante A dafür `scripts/restore.sh` aus dem Repo in den Stack-Ordner neben `compose.yml` und `.env` legen.) Die aktuelle Datenbank wird dabei ersetzt. Auf einem neuen Server: zuerst Schritt 2 mit der **alten** `.env`, dann die Sicherung nach `backups/daily/` kopieren und wiederherstellen. Probiere das einmal aus, bevor du es brauchst.
 
 ## 5. Aktualisieren
 ```bash
-git pull
+docker compose pull
 ```
 ```bash
-docker compose up -d --build
+docker compose up -d
 ```
-Neue Datenbank-Änderungen werden beim Start automatisch eingespielt. Vorher eine Sicherung anlegen. Auch die Basis-Images regelmäßig erneuern: `docker compose build --pull` und `docker compose pull db`, danach `docker compose up -d`.
+In Dockhand oder Portainer: Stack mit „neu laden (pull)“ starten. Bei Variante B vorher `git pull`, falls sich `compose.yml` geändert hat. Neue Datenbank-Änderungen werden beim Start automatisch eingespielt. Vorher eine Sicherung anlegen. Auch die Basis-Images regelmäßig erneuern: `docker compose pull`, danach `docker compose up -d`.
 
 ## Von einer TeamPayer-Installation auf Supabase umziehen
 `scripts/import-supabase.mjs` übernimmt alle Daten samt Passwörtern. Die Ziel-Datenbank wird dabei **geleert**, die Quelle nur gelesen.
@@ -109,7 +118,7 @@ docker compose run --rm tools node scripts/resend-temp-password.mjs <email>
 Sind zusätzlich Handy und Wiederherstellungscodes weg und kein zweiter Admin da: `--zwei-faktor-aus` anhängen.
 
 ## Ausprobieren ohne Domain und Postfach
-In `.env`: `APP_URL=http://localhost:3000`, `SMTP_HOST=mailpit`, `SMTP_PORT=1025`, dann `docker compose --profile test up -d --build`. Die App läuft unter http://localhost:3000, alle Mails landen unter http://localhost:8025.
+In `.env`: `APP_URL=http://localhost:3000`, `SMTP_HOST=mailpit`, `SMTP_PORT=1025`, dann `docker compose --profile test up -d`. Die App läuft unter http://localhost:3000, alle Mails landen unter http://localhost:8025.
 
 ## Sicherheit
 - Server und Images aktuell halten.

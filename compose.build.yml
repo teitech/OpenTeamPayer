@@ -1,0 +1,13 @@
+# Images selbst bauen statt laden:
+# docker compose -f compose.yml -f compose.build.yml up -d --build
+services:
+  migrate:
+    build: { context: ., target: tools }
+  app:
+    build: { context: ., target: app }
+  tools:
+    build: { context: ., target: tools }
+  cron:
+    build: { context: ., target: tools }
+  backup:
+    build: { context: docker, dockerfile: backup.Dockerfile }
