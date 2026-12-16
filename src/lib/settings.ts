@@ -1,4 +1,6 @@
 /** Einstellungen pro Installation (reine Logik, ohne Datenbank). */
+import { DEFAULT_REGION, isRegion, type Region } from "./holidays";
+
 export type Feature = "events" | "ranking" | "messages" | "payout";
 
 export type Settings = {
@@ -6,6 +8,7 @@ export type Settings = {
   footerText: string;
   graceDays: number;
   requireStaff2fa: boolean;
+  holidayRegion: Region;
 };
 
 export const FOOTER_MAX = 1000;
@@ -19,7 +22,7 @@ export const FEATURE_LABELS: Record<Feature, { title: string; hint: string }> = 
 
 export const DISABLED_MESSAGE = "Diese Funktion ist in den Einstellungen ausgeschaltet.";
 
-type Row = Partial<Record<`feature_${Feature}`, boolean>> & { footer_text?: string; grace_days?: number; require_staff_2fa?: boolean };
+type Row = Partial<Record<`feature_${Feature}`, boolean>> & { footer_text?: string; grace_days?: number; require_staff_2fa?: boolean; holiday_region?: string };
 
 export function toSettings(row: Row | null | undefined): Settings {
   const events = row?.feature_events !== false;
@@ -33,6 +36,7 @@ export function toSettings(row: Row | null | undefined): Settings {
     footerText: row?.footer_text ?? "",
     graceDays: row?.grace_days ?? 7,
     requireStaff2fa: row?.require_staff_2fa !== false,
+    holidayRegion: isRegion(row?.holiday_region) ? row.holiday_region : DEFAULT_REGION,
   };
 }
 

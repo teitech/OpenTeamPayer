@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { holidayName } from "@/lib/holidays";
+import { getSettings } from "@/lib/data";
 import { requireStaff, requireFeature } from "@/lib/auth";
 import { createAdminClient } from "@/lib/db";
 import { todayBerlin } from "@/lib/schedule";
-import { WEEKDAYS, fmtEventDate, fmtTime, holidayName } from "@/lib/eventtime";
+import { WEEKDAYS, fmtEventDate, fmtTime } from "@/lib/eventtime";
 import { MAX_UPCOMING, loadUpcoming } from "@/lib/events";
 import { Field, Form } from "@/components/Form";
 import { createEvent, createSeries, deleteEvent, endSeries } from "@/app/actions/events";
@@ -30,6 +32,7 @@ export default async function Verwalten() {
   await requireFeature("events");
   await requireStaff();
   const admin = createAdminClient();
+  const { holidayRegion } = await getSettings();
   const today = todayBerlin();
   const [events, { data: series }] = await Promise.all([loadUpcoming(admin, today), admin.from("event_series").select("*").eq("active", true).order("created_at")]);
   return (
@@ -83,7 +86,7 @@ export default async function Verwalten() {
               <strong>{e.title}</strong> · {fmtEventDate(e.event_date)}, {fmtTime(e.event_time)} Uhr
               {e.series_id && <span className="muted"> · wiederkehrend</span>}
               {e.cancelled && <span className="badge ml-2">fällt aus{e.cancel_reason ? `: ${e.cancel_reason}` : ""}</span>}
-              {!e.cancelled && holidayName(e.event_date) && <span className="text-danger font-semibold"> · 📅 Feiertag: {holidayName(e.event_date)}</span>}
+              {!e.cancelled && holidayName(e.event_date, holidayRegion) && <span className="text-danger font-semibold"> · 📅 Feiertag: {holidayName(e.event_date, holidayRegion)}</span>}
             </p>
             <div className="flex gap-2">
               <Link href={`/termine#absagen-${e.id}`} className="btn btn-ghost">{e.cancelled ? "Status ändern" : "Absagen"}</Link>

@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { holidayName } from "@/lib/holidays";
+import { getSettings } from "@/lib/data";
 import { requireUser, requireFeature } from "@/lib/auth";
 import { createAdminClient } from "@/lib/db";
 import { todayBerlin } from "@/lib/schedule";
-import { fmtEventDate, fmtTime, holidayName, isLocked, lockMs, needsBuyer } from "@/lib/eventtime";
+import { fmtEventDate, fmtTime, isLocked, lockMs, needsBuyer } from "@/lib/eventtime";
 import { loadUpcoming, type ResponseRow } from "@/lib/events";
 import { fmtDateTime } from "@/lib/format";
 import { ResponseForm } from "@/components/ResponseForm";
@@ -16,6 +18,7 @@ export default async function Termine() {
   const me = await requireUser();
   const staff = me.role !== "mitglied";
   const admin = createAdminClient();
+  const { holidayRegion } = await getSettings();
   const events = await loadUpcoming(admin, todayBerlin());
   const ids = events.map((e) => e.id);
   const [{ data: bs }, { data: rs }, { data: people }] = await Promise.all([
@@ -59,7 +62,7 @@ export default async function Termine() {
         const myBuyer = evBuyers.find((b) => b.member_id === me.id);
         const buyerNames = evBuyers.map((b) => team.find((t) => t.id === b.member_id)?.name).filter(Boolean) as string[];
         const missing = needsBuyer(e, evBuyers.length, today);
-        const holiday = holidayName(e.event_date);
+        const holiday = holidayName(e.event_date, holidayRegion);
         return (
           <details key={e.id} open={idx === firstOpen} className="card group">
             <summary className="cursor-pointer list-none space-y-1 [&::-webkit-details-marker]:hidden">

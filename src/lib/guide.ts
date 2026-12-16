@@ -173,7 +173,7 @@ export const GUIDE: GuideSection[] = [
     items: [
       { title: "Einstellungen (nur Admin)", keywords: "module ein ausschalten footer fußzeile kulanztage 2fa pflicht ranking termine nachricht auszahlung", text: [
         "Unter „Einstellungen“ schaltest du Module ein oder aus: Termine & Einkauf, Ranking, Nachricht & Bekanntmachung, Auszahlung & Vorschuss. Ausgeschaltete Module verschwinden aus Menü, Seiten und Anleitung, die Daten bleiben erhalten. Das Ranking geht nur zusammen mit den Terminen.",
-        "Außerdem stellst du dort ein, ob die Zwei-Faktor-Anmeldung für Admin und Kassenwart Pflicht ist, wie viele Kulanztage nach der Fälligkeit gelten und welcher Text unten auf jeder Seite steht.",
+        "Außerdem stellst du dort ein, ob die Zwei-Faktor-Anmeldung für Admin und Kassenwart Pflicht ist, wie viele Kulanztage nach der Fälligkeit gelten und welcher Text unten auf jeder Seite steht. Dort wählst du auch das Bundesland: Termine an einem gesetzlichen Feiertag werden markiert.",
       ] },
       { title: "Protokoll (nur Admin)", keywords: "protokoll audit log nachvollziehen wer hat rolle storno", text: [
         "Unter „Protokoll“ steht, wer wann Mitglieder angelegt, Rollen geändert, Passwörter oder die Zwei-Faktor-Anmeldung zurückgesetzt oder Buchungen storniert hat. Die Einträge lassen sich nicht ändern oder löschen.",

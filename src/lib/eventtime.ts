@@ -52,28 +52,4 @@ export function needsBuyer(e: { event_date: string; cancelled: boolean }, buyerC
   return !e.cancelled && buyerCount === 0 && e.event_date <= addDays(today, 1);
 }
 
-/** Ostersonntag (Gauß) als YYYY-MM-DD. */
-function easterSunday(year: number): string {
-  const a = year % 19, b = Math.floor(year / 100), c = year % 100;
-  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
-  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
-  const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
-  const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
-  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-}
-
-/** Gesetzlicher Feiertag in Niedersachsen (Name) oder null. */
-export function holidayName(iso: string): string | null {
-  const year = Number(iso.slice(0, 4));
-  const fixed: Record<string, string> = {
-    "01-01": "Neujahr", "05-01": "Tag der Arbeit", "10-03": "Tag der Deutschen Einheit", "10-31": "Reformationstag",
-    "12-25": "1. Weihnachtstag", "12-26": "2. Weihnachtstag",
-  };
-  if (fixed[iso.slice(5)]) return fixed[iso.slice(5)];
-  const easter = easterSunday(year);
-  const moving: [number, string][] = [[-2, "Karfreitag"], [1, "Ostermontag"], [39, "Christi Himmelfahrt"], [50, "Pfingstmontag"]];
-  for (const [offset, name] of moving) if (addDays(easter, offset) === iso) return name;
-  return null;
-}
-
 export const CANCEL_REASONS = ["Feiertag", "Urlaub", "Kein Einkäufer", "Sonstiges"] as const;

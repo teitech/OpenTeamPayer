@@ -2,6 +2,7 @@ import { requireAdmin } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
 import { FEATURE_LABELS, FOOTER_MAX, type Feature } from "@/lib/settings";
 import { Form } from "@/components/Form";
+import { REGIONS } from "@/lib/holidays";
 import { saveSettings } from "@/app/actions/settings";
 
 export default async function Einstellungen() {
@@ -41,6 +42,16 @@ export default async function Einstellungen() {
               <p className="muted text-sm">So viele Tage nach der Fälligkeit gilt eine Zahlung als überfällig.</p>
             </div>
           </fieldset>
+
+          <div>
+            <label className="label" htmlFor="holiday_region">Bundesland für Feiertage</label>
+            <select id="holiday_region" name="holiday_region" className="input max-w-sm" defaultValue={s.holidayRegion}>
+              {Object.entries(REGIONS).map(([code, name]) => (
+                <option key={code} value={code}>{name}</option>
+              ))}
+            </select>
+            <p className="muted text-sm">Termine an einem gesetzlichen Feiertag werden markiert. Nur örtlich geltende Feiertage fehlen.</p>
+          </div>
 
           <div>
             <label className="label" htmlFor="footer_text">Text im Fuß der Seite</label>
