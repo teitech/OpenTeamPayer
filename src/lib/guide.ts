@@ -49,7 +49,7 @@ export const GUIDE: GuideSection[] = [
       { title: "Rollen", keywords: "admin kassenwart teammitglied rechte", text: [
         "Teammitglied: sieht das eigene Konto, den Kassenstand, die Ausgaben, die Termine und das Team.",
         "Kassenwart: verwaltet zusätzlich Mitglieder, Buchungen, Kasse, Zahlungsmodelle, Termine und Mail-Vorlagen.",
-        "Admin: darf alles, was der Kassenwart darf, und vergibt außerdem die Rollen.",
+        "Admin: darf alles, was der Kassenwart darf, und vergibt außerdem die Rollen, ändert die Einstellungen und sieht das Protokoll.",
       ] },
     ],
   },
@@ -81,9 +81,9 @@ export const GUIDE: GuideSection[] = [
       ] },
       { title: "Fälligkeit und Erinnerungen", keywords: "fällig beitrag monatlich vierteljährlich halbjährlich jährlich pausiert mail verzug mahnung", text: [
         "Dein Beitrag richtet sich nach deinem Zahlungsmodell und deiner Fälligkeit (monatlich, vierteljährlich, halbjährlich, jährlich oder pausiert). Am Fälligkeitstag bucht die App die Forderung automatisch und schickt dir eine Mail.",
-        "Wer nach einer Karenzzeit (normalerweise 7 Tage) noch nicht gezahlt hat, gilt als in Verzug und bekommt wöchentlich eine Erinnerung. Bei „pausiert“ gibt es keine Forderungen und keine Erinnerungen.",
+        "Wer nach der Kulanzzeit (standardmäßig 7 Tage, der Admin kann sie in den Einstellungen ändern) noch nicht gezahlt hat, gilt als in Verzug und bekommt etwa wöchentlich eine Erinnerung. Bei „pausiert“ gibt es keine Forderungen und keine Erinnerungen.",
       ] },
-      { title: "Rechnung einreichen", keywords: "beleg brötchen einkauf gutschrift erstattung auslagen", text: [
+      { title: "Rechnung einreichen", keywords: "beleg einkauf gutschrift erstattung auslagen", text: [
         "Hast du etwas für das Team aus eigener Tasche bezahlt, gib die Rechnung dem Kassenwart. Er schreibt dir den Betrag gut. Dein offener Betrag sinkt, oder du bekommst Guthaben.",
         "Der Kassenwart kann dir den Betrag auch sofort bar erstatten. Dann bleibt dein Konto unverändert.",
       ] },
@@ -108,11 +108,11 @@ export const GUIDE: GuideSection[] = [
         "Hat ein Termin einen Anmeldeschluss, kannst du deine Antwort nur bis dahin ändern. Danach tragen Admin oder Kassenwart dich auf Wunsch ein, oder sie verlängern den Anmeldeschluss für diesen Termin.",
       ] },
       { title: "Einkäufer", keywords: "einkauf einkaufen übernehmen brötchen holen", text: [
-        "Im Bereich „Einkauf“ trägst du dich als Einkäufer ein oder wieder aus. Fehlt kurz vor dem Termin noch ein Einkäufer, weist die App darauf hin.",
+        "Im Bereich „Einkauf“ trägst du dich als Einkäufer ein oder wieder aus. Fehlt noch ein Einkäufer, weist die Übersicht darauf hin.",
         "Als Einkäufer siehst du auf der Übersicht, wie viele Zusagen und Portionen (z. B. Brötchen) gebraucht werden.",
       ] },
       { title: "Erinnerung und Absage", keywords: "erinnerungsmail abschalten fällt aus feiertag", text: [
-        "Am Morgen vor dem Termin bekommst du eine Mail, wenn du noch nicht geantwortet hast. Das schaltest du unter „Mein Konto“ ab.",
+        "Am Morgen des Vortags bekommst du eine Mail, wenn du noch nicht geantwortet hast. Das schaltest du unter „Mein Konto“ ab.",
         "Fällt ein Termin aus, steht der Grund am Termin. Wer zugesagt hatte oder einkaufen wollte, bekommt eine Mail.",
       ] },
     ],
@@ -122,7 +122,7 @@ export const GUIDE: GuideSection[] = [
     items: [
       { title: "Wie bekomme ich Punkte?", keywords: "punkte kaffeetassen einkauf bonus gewinner belohnung", text: [
         "Für jeden Einkauf zu einem Termin gibt es 1 Punkt. Wer erst am Vortag oder am Tag selbst als Erster einspringt, bekommt 2 Punkte.",
-        "Ein Einkauf zählt erst, wenn ihn eine andere Person (Admin oder Kassenwart) bestätigt hat. Am Jahresende werden die ersten drei als Gewinner festgehalten, das neue Jahr beginnt bei 0.",
+        "Ein Einkauf zählt erst, wenn ihn eine andere Person (Admin oder Kassenwart) bestätigt hat. Am Jahresende halten Admin oder Kassenwart die ersten drei als Gewinner fest, das neue Jahr beginnt bei 0.",
       ] },
     ],
   },
@@ -146,15 +146,15 @@ export const GUIDE: GuideSection[] = [
         "Der Kassenstand zeigt das Bargeld in der Kasse. Er ändert sich nur, wenn wirklich Bargeld hinein- oder hinausgeht.",
       ] },
       { title: "Zahlungseingang bestätigen", keywords: "bar erhalten einzahlung zahlung", text: [
-        "Für bar erhaltenes Geld. Der offene Betrag ist vorbelegt und lässt sich ändern. Das Konto des Mitglieds sinkt, der Kassenstand steigt. Das Mitglied bekommt eine Mail.",
+        "Für bar erhaltenes Geld. Der offene Betrag ist vorbelegt und lässt sich ändern. Das Konto des Mitglieds sinkt, der Kassenstand steigt. Das Mitglied bekommt eine Quittungs-Mail (vorangekreuzt, lässt sich abwählen).",
       ] },
-      { title: "Rechnung gutschreiben", keywords: "gutschrift beleg brötchen auslagen sofort bar erstatten", text: [
+      { title: "Rechnung gutschreiben", keywords: "gutschrift beleg einkauf auslagen sofort bar erstatten", text: [
         "Für eine Rechnung, die das Mitglied aus eigener Tasche bezahlt hat. Das Konto des Mitglieds sinkt, der Kassenstand bleibt unverändert. Die Rechnung erscheint in der Ausgabenliste.",
-        "Mit dem Haken „sofort bar erstatten“ gibst du dem Mitglied das Geld gleich aus der Kasse: Das Konto bleibt unverändert, der Kassenstand sinkt.",
+        "Mit dem Haken „sofort bar erstatten“ gibst du dem Mitglied das Geld gleich aus der Kasse: Das Konto bleibt unverändert, der Kassenstand sinkt. Nur dann geht optional eine Quittungs-Mail raus.",
       ] },
       { title: "Auszahlung und Vorschuss", feature: "payout", keywords: "auszahlen guthaben leihe leihen rückzahlung 100", text: [
-        "Auszahlung: zahlt vorhandenes Guthaben bar aus. Das Konto wird belastet, der Kassenstand sinkt.",
-        "Vorschuss (Leihe): darf das Guthaben übersteigen, höchstens 100 € pro Buchung, mit Rückzahlungsdatum (vorbelegt: 14 Tage). Bis zum Rückzahlungsdatum plus Karenz gilt das Mitglied nicht als in Verzug.",
+        "Auszahlung: zahlt vorhandenes Guthaben bar aus. Das Konto wird belastet, der Kassenstand sinkt. Eine Quittungs-Mail an das Mitglied ist vorangekreuzt und lässt sich abwählen.",
+        "Vorschuss (Leihe): darf das Guthaben übersteigen, höchstens 100 € pro Buchung, mit Rückzahlungsdatum (vorbelegt: 14 Tage). Bis zum Rückzahlungsdatum plus Kulanzzeit gilt das Mitglied nicht als in Verzug.",
         "Die Bemerkung ist für alle in der Ausgabenliste sichtbar, bitte ohne Namen schreiben.",
       ] },
       { title: "Belasten", keywords: "belastung schulden altlast forderung manuell", text: [
