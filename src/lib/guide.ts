@@ -40,7 +40,7 @@ export const GUIDE: GuideSection[] = [
         "Bei wichtigen Änderungen an deinem Konto (Passwort, Zwei-Faktor-Anmeldung, E-Mail-Adresse) bekommst du zur Sicherheit eine Mail.",
       ] },
       { title: "Menü und Navigation", keywords: "menü navigation seitenleiste leiste unten mehr abmelden handy", text: [
-        "Am Computer steht das Menü links, am Handy unten. Der Bereich, in dem du gerade bist, ist farbig markiert. Admin und Kassenwart finden ihre Funktionen unter „Verwaltung“.",
+        "Am Computer steht das Menü links, am Handy unten. Der Bereich, in dem du gerade bist, ist farbig markiert. Admin und Kassenwart finden ihre Funktionen unter „Verwaltung“. Diese Anleitung findest du im Menü unter „Anleitung“, am Handy unter „Mehr“.",
         "Am Handy liegen die wichtigsten Punkte direkt in der Leiste, alles andere (auch Design und Abmelden) unter „Mehr“.",
       ] },
       { title: "Helles oder dunkles Design", keywords: "dark mode hell dunkel theme farbe", text: [
