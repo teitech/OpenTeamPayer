@@ -20,12 +20,12 @@ export const formatEuro = eur;
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
-/** Absender: MAIL_FROM, falls es eine Adresse enthält; sonst Name + SMTP_USER (Schutz vor abgeschnittenen Werten wie nur "TeamPayer"). */
+/** Absender: MAIL_FROM, falls es eine Adresse enthält; sonst Name + SMTP_USER (Schutz vor abgeschnittenen Werten wie nur "OpenTeamPayer"). */
 export function fromAddress(): string {
   const f = (process.env.MAIL_FROM ?? "").trim();
   if (f.includes("@")) return f;
   const user = process.env.SMTP_USER;
-  return user ? `${f || "TeamPayer"} <${user}>` : f;
+  return user ? `${f || "OpenTeamPayer"} <${user}>` : f;
 }
 
 let transporter: Transporter | null = null;
@@ -57,10 +57,10 @@ const privacyNote =
 
 export async function sendWelcome(p: { email: string; gender: Gender; first_name: string }, tempPassword: string) {
   const url = process.env.APP_URL ?? "";
-  await sendMail(p.email, "Willkommen bei TeamPayer", [
+  await sendMail(p.email, "Willkommen bei OpenTeamPayer", [
     greeting(p.gender, p.first_name),
     "",
-    "dein Zugang zur TeamPayer-Teamkasse wurde angelegt.",
+    "dein Zugang zur OpenTeamPayer-Teamkasse wurde angelegt.",
     `Anmeldung: ${url}/login`,
     `E-Mail: ${p.email}`,
     `Vorläufiges Passwort: ${tempPassword}`,
@@ -73,7 +73,7 @@ export async function sendWelcome(p: { email: string; gender: Gender; first_name
 
 export async function sendPasswordReset(p: { email: string; gender: Gender; first_name: string }, tempPassword: string) {
   const url = process.env.APP_URL ?? "";
-  await sendMail(p.email, "TeamPayer: Neues vorläufiges Passwort", [
+  await sendMail(p.email, "OpenTeamPayer: Neues vorläufiges Passwort", [
     greeting(p.gender, p.first_name),
     "",
     "dein Passwort wurde zurückgesetzt.",
@@ -87,7 +87,7 @@ export async function sendPasswordReset(p: { email: string; gender: Gender; firs
 export async function sendSecurityNotice(p: { email: string; gender: Gender; first_name: string }, what: string) {
   const when = new Date().toLocaleString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
   try {
-    await sendMail(p.email, "TeamPayer: Sicherheitshinweis zu deinem Konto", [
+    await sendMail(p.email, "OpenTeamPayer: Sicherheitshinweis zu deinem Konto", [
       greeting(p.gender, p.first_name),
       "",
       `${what} (${when} Uhr).`,

@@ -29,7 +29,7 @@ try {
       await tx`insert into public.audit_log (actor_id, action, target_id) values (null, 'zwei_faktor_zurueckgesetzt', ${p.id})`;
     }
   });
-  const mailed = !show && (await trySendMail(email, "TeamPayer: Vorläufiges Passwort", [
+  const mailed = !show && (await trySendMail(email, "OpenTeamPayer: Vorläufiges Passwort", [
     greeting(p.gender, p.first_name), "",
     `Anmeldung: ${process.env.APP_URL}/login`, `E-Mail: ${email}`, `Vorläufiges Passwort: ${temp}`, "",
     "Gültig 7 Tage; bei der ersten Anmeldung musst du ein eigenes Passwort festlegen.",

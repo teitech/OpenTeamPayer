@@ -1,4 +1,4 @@
-/** TeamPayer-Logo als SVG: Münzen fallen nacheinander in die Kaffeetasse (Animation siehe globals.css, .coin-fall). Zeichnung wie public/teampayer-logo.svg. */
+/** OpenTeamPayer-Logo als SVG: Münzen fallen nacheinander in die Kaffeetasse (Animation siehe globals.css, .coin-fall). Zeichnung wie public/openteampayer-logo.svg. */
 export function CoinCupLogo({ size = 96 }: { size?: number }) {
   const coin = (cls: string, delay?: string) => (
     <g className={cls} style={delay ? { animationDelay: delay } : undefined}>
@@ -7,7 +7,7 @@ export function CoinCupLogo({ size = 96 }: { size?: number }) {
     </g>
   );
   return (
-    <svg viewBox="0 0 236 236" width={size} height={size} role="img" aria-label="TeamPayer: Münzen fallen in eine Kaffeetasse" className="mx-auto block">
+    <svg viewBox="0 0 236 236" width={size} height={size} role="img" aria-label="OpenTeamPayer: Münzen fallen in eine Kaffeetasse" className="mx-auto block">
       <defs>
         <linearGradient id="tp-coin" x1="0" y1="0" x2="1" y2="1">
           <stop stopColor="#54D9B6" />

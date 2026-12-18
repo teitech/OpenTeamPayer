@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/teampayer-logo-text.svg" alt="TeamPayer – Die Teamkasse. Einfach digital." width="520">
+  <img src="public/openteampayer-logo-text.svg" alt="OpenTeamPayer – Die Teamkasse. Einfach digital." width="520">
 </p>
 
 # OpenTeamPayer
@@ -31,7 +31,7 @@ Siehe **[docs/INSTALL.md](docs/INSTALL.md)**.
 7. `npm run dev` → http://localhost:3000
 8. Tests: `npx vitest run`, Rechte- und Buchungsprüfung bei laufender App: `node --env-file=.env.local scripts/e2e-check.mjs`
 
-Umstieg von einer bisherigen TeamPayer-Installation auf Supabase: `scripts/import-supabase.mjs` übernimmt alle Daten samt Passwörtern (siehe Kommentar im Skript).
+Umstieg von einer bisherigen TeamPayer-Version auf Supabase: `scripts/import-supabase.mjs` übernimmt alle Daten samt Passwörtern (siehe Kommentar im Skript).
 
 ## Lizenz
 MIT, siehe [LICENSE](LICENSE).

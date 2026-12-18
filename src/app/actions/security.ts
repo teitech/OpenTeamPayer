@@ -33,7 +33,7 @@ export async function confirmTwoFactor(_: CodesState, f: FormData): Promise<Code
     return { error: "Der Code stimmt nicht. Bitte den aktuellen 6-stelligen Code aus der App eingeben." };
   }
   await audit(me.id, "zwei_faktor_an", me.id);
-  await sendSecurityNotice(me, "Die Zwei-Faktor-Anmeldung für dein TeamPayer-Konto wurde eingeschaltet");
+  await sendSecurityNotice(me, "Die Zwei-Faktor-Anmeldung für dein OpenTeamPayer-Konto wurde eingeschaltet");
   // Kein revalidatePath: die Seite würde neu rendern und die einmalig angezeigten Codes verschwinden lassen
   return { ok: "Die Zwei-Faktor-Anmeldung ist eingeschaltet.", codes };
 }
@@ -69,7 +69,7 @@ export async function disableTwoFactor(_: FormState, f: FormData): Promise<FormS
     redirect("/zwei-faktor");
   }
   await audit(me.id, "zwei_faktor_aus", me.id);
-  await sendSecurityNotice(me, "Die Zwei-Faktor-Anmeldung für dein TeamPayer-Konto wurde ausgeschaltet");
+  await sendSecurityNotice(me, "Die Zwei-Faktor-Anmeldung für dein OpenTeamPayer-Konto wurde ausgeschaltet");
   revalidatePath("/zwei-faktor");
   return { ok: "Die Zwei-Faktor-Anmeldung ist ausgeschaltet." };
 }
@@ -86,7 +86,7 @@ export async function resetTwoFactorFor(_: FormState, f: FormData): Promise<Form
   await disableMfa(id);
   await destroyAllSessions(id);
   await audit(admin.id, "zwei_faktor_zurueckgesetzt", id);
-  await sendSecurityNotice(t as never, `${admin.first_name} ${admin.last_name} hat die Zwei-Faktor-Anmeldung deines TeamPayer-Kontos zurückgesetzt. Du kannst sie unter „Mein Konto“ neu einrichten`);
+  await sendSecurityNotice(t as never, `${admin.first_name} ${admin.last_name} hat die Zwei-Faktor-Anmeldung deines OpenTeamPayer-Kontos zurückgesetzt. Du kannst sie unter „Mein Konto“ neu einrichten`);
   revalidatePath(`/mitglieder/${id}`);
   return { ok: "Zwei-Faktor-Anmeldung zurückgesetzt. Die Person wurde per Mail informiert und auf allen Geräten abgemeldet." };
 }

@@ -45,7 +45,7 @@ export default async function Nachricht() {
             <div>
               <label className="label" htmlFor="message">Nachricht</label>
               <textarea id="message" name="message" required rows={6} maxLength={CONTACT_MAX_LENGTH} className="input" />
-              <p className="muted text-sm mt-1">Höchstens {CONTACT_MAX_LENGTH} Zeichen. Bei „Fehler in TeamPayer“ hängt die App automatisch Version und Browser an.</p>
+              <p className="muted text-sm mt-1">Höchstens {CONTACT_MAX_LENGTH} Zeichen. Bei „Fehler in OpenTeamPayer“ hängt die App automatisch Version und Browser an.</p>
             </div>
             <label className="flex items-center gap-2"><input type="checkbox" name="copy" className="size-5" /> Kopie an mich senden</label>
           </Form>

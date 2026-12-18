@@ -1,4 +1,4 @@
-# TeamPayer im Homelab, hinter deinem eigenen Reverse Proxy. Anleitung: docs/INSTALL.md
+# OpenTeamPayer im Homelab, hinter deinem eigenen Reverse Proxy. Anleitung: docs/INSTALL.md
 # Eigene Datenbank-Sicherung (falls der Server nicht ohnehin gesichert wird): compose.backup.yml
 name: teampayer
 

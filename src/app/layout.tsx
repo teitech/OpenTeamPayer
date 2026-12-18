@@ -6,7 +6,7 @@ import { headers } from "next/headers";
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "TeamPayer",
+  title: "OpenTeamPayer",
   description: "Teamkasse für das Team",
 };
 

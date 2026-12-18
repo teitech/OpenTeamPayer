@@ -7,7 +7,7 @@ export function AuthShell({ title, children, animatedLogo = false }: { title: st
         <div className="card space-y-5">
           <div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/teampayer-logo-text.svg" alt="TeamPayer" width={220} height={70} className="h-[70px] w-auto rounded-2xl bg-white px-3 py-2" />
+            <img src="/openteampayer-logo-text.svg" alt="OpenTeamPayer" width={220} height={70} className="h-[70px] w-auto rounded-2xl bg-white px-3 py-2" />
             <h1 className="text-2xl font-bold mt-1">{title}</h1>
           </div>
           {children}

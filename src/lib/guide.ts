@@ -3,7 +3,7 @@
  * (und GUIDE_UPDATED anpassen), damit die Anleitung aktuell bleibt.
  * staff = nur für Admin und Kassenwart sichtbar.
  */
-export const GUIDE_UPDATED = "2026-12-16";
+export const GUIDE_UPDATED = "2026-12-18";
 
 /** Abschnitte für die Rolle, ohne ausgeschaltete Module. */
 export function visibleGuide(staff: boolean, features: Record<Feature, boolean>): GuideSection[] {
@@ -24,7 +24,7 @@ export const GUIDE: GuideSection[] = [
     items: [
       { title: "Anmelden", keywords: "login einloggen passwort vorläufig willkommen", text: [
         "Du meldest dich mit deiner E-Mail-Adresse und deinem Passwort an. Dein Konto legt Admin oder Kassenwart an, selbst registrieren kann man sich nicht.",
-        "Zum Start bekommst du eine Willkommens-Mail mit einem vorläufigen Passwort. Es gilt 7 Tage. Beim ersten Anmelden legst du ein eigenes Passwort mit mindestens 12 Zeichen fest. Am einfachsten ist ein kurzer Satz aus mehreren Wörtern, Sonderzeichen sind nicht nötig. Eine Anzeige zeigt dir beim Tippen, ob es stark genug ist. Namen, deine E-Mail-Adresse, „TeamPayer“ und häufige Passwörter werden abgelehnt.",
+        "Zum Start bekommst du eine Willkommens-Mail mit einem vorläufigen Passwort. Es gilt 7 Tage. Beim ersten Anmelden legst du ein eigenes Passwort mit mindestens 12 Zeichen fest. Am einfachsten ist ein kurzer Satz aus mehreren Wörtern, Sonderzeichen sind nicht nötig. Eine Anzeige zeigt dir beim Tippen, ob es stark genug ist. Namen, deine E-Mail-Adresse, „OpenTeamPayer“ und häufige Passwörter werden abgelehnt.",
       ] },
       { title: "Passwort vergessen", keywords: "reset zurücksetzen link", text: [
         "Auf der Anmeldeseite auf „Passwort vergessen?“ tippen und die E-Mail-Adresse eingeben. Du bekommst einen Link, der eine Stunde gültig ist und nur einmal funktioniert. Nach 5 Fehlversuchen beim Anmelden ist für 15 Minuten Pause.",

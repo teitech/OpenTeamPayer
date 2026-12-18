@@ -112,7 +112,7 @@ export async function changePassword(_: FormState, formData: FormData): Promise<
   await audit(userId, "passwort_geaendert", userId);
   // Beim ersten Festlegen (vorläufiges Passwort) keine Warnmail
   if (!u.must_change_password) {
-    await sendSecurityNotice({ email: u.email, gender: u.gender, first_name: u.first_name }, "Das Passwort deines TeamPayer-Kontos wurde geändert. Alle anderen Geräte wurden abgemeldet");
+    await sendSecurityNotice({ email: u.email, gender: u.gender, first_name: u.first_name }, "Das Passwort deines OpenTeamPayer-Kontos wurde geändert. Alle anderen Geräte wurden abgemeldet");
   }
   redirect("/");
 }
@@ -128,10 +128,10 @@ export async function forgotPassword(_: FormState, formData: FormData): Promise<
   if (u?.active && !isBanned(u)) {
     const token = await createMailToken(u.id, "reset");
     try {
-      await sendMail(email, "TeamPayer: Passwort zurücksetzen", [
+      await sendMail(email, "OpenTeamPayer: Passwort zurücksetzen", [
         greeting(u.gender as Gender, u.first_name),
         "",
-        "für dein TeamPayer-Konto wurde ein neues Passwort angefordert.",
+        "für dein OpenTeamPayer-Konto wurde ein neues Passwort angefordert.",
         `Neues Passwort festlegen: ${appUrl()}/passwort-neu?token=${token}`,
         "Der Link ist 1 Stunde gültig und funktioniert nur einmal.",
         "",
@@ -162,7 +162,7 @@ export async function setNewPassword(_: FormState, formData: FormData): Promise<
     .update({ must_change_password: false, temp_password_expires_at: null })
     .eq("id", t.userId);
   await audit(t.userId, "passwort_geaendert", t.userId, { ueber: "Link" });
-  await sendSecurityNotice({ email: u.email, gender: u.gender, first_name: u.first_name }, "Das Passwort deines TeamPayer-Kontos wurde über „Passwort vergessen“ neu gesetzt. Alle Geräte wurden abgemeldet");
+  await sendSecurityNotice({ email: u.email, gender: u.gender, first_name: u.first_name }, "Das Passwort deines OpenTeamPayer-Kontos wurde über „Passwort vergessen“ neu gesetzt. Alle Geräte wurden abgemeldet");
   // Mit Zwei-Faktor-Anmeldung ersetzt der Mail-Link nicht den zweiten Faktor
   if (u.totp_enabled_at) {
     await createChallenge(t.userId);
@@ -189,10 +189,10 @@ export async function changeEmail(_: FormState, formData: FormData): Promise<For
 
   const token = await createMailToken(userId, "email", email);
   try {
-    await sendMail(email, "TeamPayer: Neue E-Mail-Adresse bestätigen", [
+    await sendMail(email, "OpenTeamPayer: Neue E-Mail-Adresse bestätigen", [
       greeting(me.gender as Gender, me.first_name),
       "",
-      "bitte bestätige deine neue E-Mail-Adresse für TeamPayer:",
+      "bitte bestätige deine neue E-Mail-Adresse für OpenTeamPayer:",
       `${appUrl()}/email-bestaetigen?token=${token}`,
       "Der Link ist 1 Stunde gültig. Bis dahin bleibt deine bisherige Adresse aktiv.",
     ]);
@@ -211,10 +211,10 @@ export async function confirmEmail(_: FormState, formData: FormData): Promise<Fo
   await audit(t.userId, "email_geaendert", t.userId);
   if (old) {
     try {
-      await sendMail(old.email, "TeamPayer: E-Mail-Adresse geändert", [
+      await sendMail(old.email, "OpenTeamPayer: E-Mail-Adresse geändert", [
         greeting(old.gender as Gender, old.first_name),
         "",
-        `die E-Mail-Adresse deines TeamPayer-Kontos wurde auf ${t.newEmail} geändert.`,
+        `die E-Mail-Adresse deines OpenTeamPayer-Kontos wurde auf ${t.newEmail} geändert.`,
         "Falls du das nicht warst, wende dich bitte sofort an Kassenwart oder Admin.",
       ]);
     } catch {

@@ -13,10 +13,10 @@ export async function AppFooter({ animatedLogo = false, guide = false }: { anima
         <CoinCupLogo size={96} />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src="/teampayer-logo.svg" alt="" width={96} height={96} className="mx-auto" />
+        <img src="/openteampayer-logo.svg" alt="" width={96} height={96} className="mx-auto" />
       )}
       <p>
-        <span className="text-mint font-semibold">TeamPayer</span> • Version {pkg.version}
+        <span className="text-mint font-semibold">OpenTeamPayer</span> • Version {pkg.version}
       </p>
       {footerText.split("\n").map((line, i) => (
         <p key={i} className="break-words">

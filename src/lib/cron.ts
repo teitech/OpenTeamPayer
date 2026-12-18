@@ -69,7 +69,7 @@ export async function runDaily(today: string): Promise<Result> {
     const open = balance(byMember.get(p.id) ?? []);
     try {
       if (open > 0) {
-        await sendMail(p.email, "TeamPayer: Zahlung fällig", [
+        await sendMail(p.email, "OpenTeamPayer: Zahlung fällig", [
           greeting(p.gender as Gender, p.first_name), "",
           `heute ist deine Einzahlung in die Teamkasse fällig: ${formatEuro(Math.min(open, Number(e.amount)))}.`,
           `Aktuell offen auf deinem Konto: ${formatEuro(open)}. Bitte zahle bar an den Kassenwart.`,
@@ -97,7 +97,7 @@ export async function runDaily(today: string): Promise<Result> {
     const { error: nErr } = await admin.from("notifications").insert({ kind: "reminder", member_id: p.id, sent_on: today });
     if (nErr) continue;
     try {
-      await sendMail(p.email, "TeamPayer: Erinnerung an deine Zahlung", [
+      await sendMail(p.email, "OpenTeamPayer: Erinnerung an deine Zahlung", [
         greeting(p.gender as Gender, p.first_name), "",
         `deine Einzahlung in die Teamkasse ist überfällig. Offen: ${formatEuro(open)}.`,
         "Bitte zahle bei nächster Gelegenheit bar an den Kassenwart.",
@@ -115,7 +115,7 @@ export async function runDaily(today: string): Promise<Result> {
     const { error: nErr } = await admin.from("notifications").insert({ kind: "staff_summary", sent_on: today });
     if (!nErr) {
       try {
-        await sendMail(staffEmails, `TeamPayer: Übersicht ${fmtDate(today)}`, [
+        await sendMail(staffEmails, `OpenTeamPayer: Übersicht ${fmtDate(today)}`, [
           ...(dueToday.length ? ["Heute fällig:", ...dueToday.map((l) => `• ${l}`), ""] : []),
           ...(overdueToday.length ? ["Im Verzug (heute erinnert):", ...overdueToday.map((l) => `• ${l}`)] : []),
         ]);
@@ -159,7 +159,7 @@ async function remindEvents(
       const { error: nErr } = await admin.from("event_reminders").insert({ event_id: ev.id, member_id: m.id });
       if (nErr) continue; // bereits erinnert
       try {
-        await sendMail(m.email, `TeamPayer: Bitte antworten – ${ev.title} am ${fmtDate(ev.event_date)}`, [
+        await sendMail(m.email, `OpenTeamPayer: Bitte antworten – ${ev.title} am ${fmtDate(ev.event_date)}`, [
           greeting(m.gender as Gender, m.first_name), "",
           `morgen ist ${ev.title} (${fmtEventDate(ev.event_date)}, ${fmtTime(ev.event_time)} Uhr). Du hast noch nicht geantwortet, ob du dabei bist.`,
           ...(buyerCount ? [] : ["Hinweis: Für diesen Termin hat sich noch niemand als Einkäufer eingetragen. Kannst du einkaufen? Du kannst dich bei dem Termin eintragen.", ""]),

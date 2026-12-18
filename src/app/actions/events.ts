@@ -139,7 +139,7 @@ export async function setEventStatus(_: FormState, f: FormData): Promise<FormSta
     for (const m of people ?? []) {
       sendMail(
         m.email,
-        cancel ? `TeamPayer: ${ev.title} fällt aus (${fmtEventDate(ev.event_date)})` : `TeamPayer: ${ev.title} findet doch statt (${fmtEventDate(ev.event_date)})`,
+        cancel ? `OpenTeamPayer: ${ev.title} fällt aus (${fmtEventDate(ev.event_date)})` : `OpenTeamPayer: ${ev.title} findet doch statt (${fmtEventDate(ev.event_date)})`,
         cancel
           ? [greeting(m.gender as Gender, m.first_name), "", `der Termin „${ev.title}“ (${when}) fällt leider aus.`, `Grund: ${reason}`, "", url]
           : [greeting(m.gender as Gender, m.first_name), "", `gute Nachricht: Der Termin „${ev.title}“ (${when}) findet doch statt.`, "Deine bisherige Antwort bleibt bestehen.", "", url],

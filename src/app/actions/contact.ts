@@ -46,15 +46,15 @@ export async function sendContact(_: FormState, f: FormData): Promise<FormState>
     "",
     ...message.split("\n"),
   ];
-  if (topic === "Fehler in TeamPayer") {
+  if (topic === "Fehler in OpenTeamPayer") {
     const ua = ((await headers()).get("user-agent") ?? "unbekannt").slice(0, 200);
-    lines.push("", "–", `Technische Angaben: TeamPayer Version ${pkg.version}`, `Browser: ${ua}`);
+    lines.push("", "–", `Technische Angaben: OpenTeamPayer Version ${pkg.version}`, `Browser: ${ua}`);
   }
   lines.push("", "–", `Zum Antworten einfach auf diese Mail antworten, die Antwort geht an ${me.email}.`);
   try {
-    await sendMail(to, `TeamPayer: ${topic} – von ${sender}`, lines, { replyTo: me.email });
+    await sendMail(to, `OpenTeamPayer: ${topic} – von ${sender}`, lines, { replyTo: me.email });
     if (f.get("copy")) {
-      await sendMail(me.email, `TeamPayer: Kopie deiner Nachricht (${topic})`, ["Das ist die Kopie deiner Nachricht an " + group + ":", "", ...lines.slice(3)]).catch(() => {});
+      await sendMail(me.email, `OpenTeamPayer: Kopie deiner Nachricht (${topic})`, ["Das ist die Kopie deiner Nachricht an " + group + ":", "", ...lines.slice(3)]).catch(() => {});
     }
   } catch {
     return { error: "Die Nachricht konnte nicht gesendet werden. Bitte versuche es später noch einmal." };
