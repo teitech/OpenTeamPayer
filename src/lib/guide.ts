@@ -3,7 +3,7 @@
  * (und GUIDE_UPDATED anpassen), damit die Anleitung aktuell bleibt.
  * staff = nur für Admin und Kassenwart sichtbar.
  */
-export const GUIDE_UPDATED = "2026-12-18";
+export const GUIDE_UPDATED = "2026-12-19";
 
 /** Abschnitte für die Rolle, ohne ausgeschaltete Module. */
 export function visibleGuide(staff: boolean, features: Record<Feature, boolean>): GuideSection[] {
@@ -101,7 +101,7 @@ export const GUIDE: GuideSection[] = [
     id: "termine", title: "Termine", icon: "📅", feature: "events",
     items: [
       { title: "Zu- oder absagen", keywords: "anmelden frühstück komme brötchen anzahl kommentar", text: [
-        "Auf der Seite „Termine“ wählst du bei jedem Termin „Ich komme“ oder „Ich komme nicht“. Bei einer Zusage gibst du die Anzahl Brötchen an (1 bis 5). Ein kurzer Kommentar ist möglich.",
+        "Auf der Seite „Termine“ wählst du bei jedem Termin „Ich komme“ oder „Ich komme nicht“. Bei einer Zusage gibst du die Anzahl an, standardmäßig „Brötchen“ (die Bezeichnung und die Höchstzahl stellt der Admin ein, die Abfrage kann auch ganz ausgeschaltet sein). Ein kurzer Kommentar ist möglich.",
         "Alle sehen, wer zugesagt, abgesagt oder noch nicht geantwortet hat. Die Antworten werden einen Tag nach dem Termin gelöscht, es bleibt nur die Zahl.",
       ] },
       { title: "Anmeldeschluss", keywords: "frist zu spät gesperrt deadline ändern", text: [
@@ -109,7 +109,7 @@ export const GUIDE: GuideSection[] = [
       ] },
       { title: "Einkäufer", keywords: "einkauf einkaufen übernehmen brötchen holen", text: [
         "Im Bereich „Einkauf“ trägst du dich als Einkäufer ein oder wieder aus. Fehlt kurz vor dem Termin noch ein Einkäufer, weist die App darauf hin.",
-        "Als Einkäufer siehst du auf der Übersicht, wie viele Brötchen gebraucht werden.",
+        "Als Einkäufer siehst du auf der Übersicht, wie viele Zusagen und Portionen (z. B. Brötchen) gebraucht werden.",
       ] },
       { title: "Erinnerung und Absage", keywords: "erinnerungsmail abschalten fällt aus feiertag", text: [
         "Am Morgen vor dem Termin bekommst du eine Mail, wenn du noch nicht geantwortet hast. Das schaltest du unter „Mein Konto“ ab.",
@@ -158,7 +158,7 @@ export const GUIDE: GuideSection[] = [
         "Die Bemerkung ist für alle in der Ausgabenliste sichtbar, bitte ohne Namen schreiben.",
       ] },
       { title: "Belasten", keywords: "belastung schulden altlast forderung manuell", text: [
-        "Erhöht nur den offenen Betrag des Mitglieds, zum Beispiel für Altschulden oder die Brötchenliste. Der Kassenstand ändert sich erst, wenn gezahlt wird.",
+        "Erhöht nur den offenen Betrag des Mitglieds, zum Beispiel für Altschulden oder eine Sammelbestellung. Der Kassenstand ändert sich erst, wenn gezahlt wird.",
       ] },
       { title: "Stornieren", keywords: "storno fehler rückgängig korrigieren falsch gebucht", text: [
         "In der Buchungsliste des Mitglieds bei der Buchung „Stornieren“ wählen und eine Begründung angeben. Eine dazugehörige Kassenbuchung wird automatisch mit zurückgenommen. Danach buchst du richtig neu.",
@@ -171,9 +171,10 @@ export const GUIDE: GuideSection[] = [
   {
     id: "verwalten", title: "Verwalten (Admin/Kassenwart)", icon: "⚙️", staff: true,
     items: [
-      { title: "Einstellungen (nur Admin)", keywords: "module ein ausschalten footer fußzeile kulanztage 2fa pflicht ranking termine nachricht auszahlung", text: [
+      { title: "Einstellungen (nur Admin)", keywords: "portionen brötchen anzahl bezeichnung module ein ausschalten footer fußzeile kulanztage 2fa pflicht ranking termine nachricht auszahlung", text: [
         "Unter „Einstellungen“ schaltest du Module ein oder aus: Termine & Einkauf, Ranking, Nachricht & Bekanntmachung, Auszahlung & Vorschuss. Ausgeschaltete Module verschwinden aus Menü, Seiten und Anleitung, die Daten bleiben erhalten. Das Ranking geht nur zusammen mit den Terminen.",
         "Außerdem stellst du dort ein, ob die Zwei-Faktor-Anmeldung für Admin und Kassenwart Pflicht ist, wie viele Kulanztage nach der Fälligkeit gelten und welcher Text unten auf jeder Seite steht. Dort wählst du auch das Bundesland: Termine an einem gesetzlichen Feiertag werden markiert.",
+        "Unter „Portionen bei Terminen“ legst du fest, ob bei der Zusage eine Anzahl abgefragt wird (z. B. Brötchen), wie das heißt (z. B. „Stück Kuchen“), welche Zahl vorgewählt ist und was das Maximum pro Person ist. Ausgeschaltet gibt es nur „Ich komme“ oder „Ich komme nicht“.",
       ] },
       { title: "Protokoll (nur Admin)", keywords: "protokoll audit log nachvollziehen wer hat rolle storno", text: [
         "Unter „Protokoll“ steht, wer wann Mitglieder angelegt, Rollen geändert, Passwörter oder die Zwei-Faktor-Anmeldung zurückgesetzt oder Buchungen storniert hat. Die Einträge lassen sich nicht ändern oder löschen.",

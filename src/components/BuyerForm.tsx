@@ -19,7 +19,7 @@ export function BuyerForm({ eventId, isBuyer, comment }: { eventId: string; isBu
       <input type="hidden" name="event_id" value={eventId} />
       <div>
         <label className="label" htmlFor={`b-${eventId}`}>Kommentar (optional)</label>
-        <input id={`b-${eventId}`} name="comment" maxLength={140} className="input" placeholder="z. B. ich hole die Brötchen" />
+        <input id={`b-${eventId}`} name="comment" maxLength={140} className="input" placeholder="z. B. ich hole alles ab" />
       </div>
     </Form>
   );

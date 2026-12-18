@@ -1,4 +1,6 @@
 import { createAdminClient } from "@/lib/db";
+import { getSettings } from "@/lib/data";
+import { portionText } from "@/lib/settings";
 import { todayBerlin } from "@/lib/schedule";
 import { berlinToUtcMs, fmtEventDate, fmtTime, isLocked, lockMs } from "@/lib/eventtime";
 import { loadUpcoming } from "@/lib/events";
@@ -10,6 +12,7 @@ import { CopyButton } from "@/components/CopyButton";
 /** Einkaufs-Kachel für den nächsten Termin: Zahlen, Einkäufer, Wünsche. Eingetragene Einkäufer sehen sie groß und aufgeklappt. */
 export async function ShoppingTile({ meId }: { meId: string }) {
   const admin = createAdminClient();
+  const ps = (await getSettings()).portions;
   const now = Date.now();
   const ev = (await loadUpcoming(admin, todayBerlin())).find((e) => !e.cancelled && berlinToUtcMs(e.event_date, fmtTime(e.event_time)) > now);
   if (!ev) return null;
@@ -45,15 +48,17 @@ export async function ShoppingTile({ meId }: { meId: string }) {
         </h2>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className={`grid gap-3 ${ps.enabled ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
         <div>
           <p className="muted text-sm">Zusagen</p>
           <p className={`font-extrabold text-mint ${iBuy ? "text-4xl" : "text-3xl"}`}>{yes.length}</p>
         </div>
-        <div>
-          <p className="muted text-sm">Brötchen</p>
-          <p className={`font-extrabold text-mint ${iBuy ? "text-4xl" : "text-3xl"}`}>{totalRolls}</p>
-        </div>
+        {ps.enabled && (
+          <div>
+            <p className="muted text-sm">{ps.plural}</p>
+            <p className={`font-extrabold text-mint ${iBuy ? "text-4xl" : "text-3xl"}`}>{totalRolls}</p>
+          </div>
+        )}
         <div>
           <p className="muted text-sm">Einkäufer</p>
           {buyerNames.length ? <p className="font-semibold">{buyerNames.join(", ")}</p> : <p className="text-danger font-semibold">noch niemand</p>}
@@ -93,25 +98,25 @@ export async function ShoppingTile({ meId }: { meId: string }) {
       <details open={iBuy}>
         <summary className="cursor-pointer font-semibold">Details für den Einkauf</summary>
         <div className="mt-3 space-y-3">
-          <div>
-            <h3 className="font-bold">Brötchen pro Person</h3>
+          {ps.enabled && <div>
+            <h3 className="font-bold">{ps.plural} pro Person</h3>
             {breakdown.length ? (
               <ul className="list-disc pl-5 text-sm">
                 {breakdown.map((b) => (
-                  <li key={b.each}>{breakdownLabel(b)}</li>
+                  <li key={b.each}>{breakdownLabel(b, ps)}</li>
                 ))}
               </ul>
             ) : (
               <p className="muted text-sm">Noch keine Zusagen.</p>
             )}
-          </div>
+          </div>}
           <div>
             <h3 className="font-bold">Wünsche und Hinweise ({wishes.length})</h3>
             {wishes.length ? (
               <ul className="space-y-1 text-sm">
                 {wishes.map((r) => (
                   <li key={r.member_id}>
-                    {name.get(r.member_id)} <span className="muted">({r.portions} Brötchen)</span>: „{r.comment}“
+                    {name.get(r.member_id)} {ps.enabled && <span className="muted">({portionText(r.portions, ps)})</span>}: „{r.comment}“
                   </li>
                 ))}
               </ul>
@@ -122,7 +127,7 @@ export async function ShoppingTile({ meId }: { meId: string }) {
         </div>
       </details>
 
-      <CopyButton label="Als Text kopieren" text={shoppingSummary(ev.title, dateLabel, yes.length, totalRolls, buyerNames)} />
+      <CopyButton label="Als Text kopieren" text={shoppingSummary(ev.title, dateLabel, yes.length, totalRolls, buyerNames, ps)} />
     </section>
   );
 }
