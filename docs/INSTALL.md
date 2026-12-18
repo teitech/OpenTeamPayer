@@ -23,7 +23,7 @@ location /api/cron { return 404; }
 ```
 
 ## 2. Installieren
-Die fertigen Images liegen in der GitHub-Registry (`ghcr.io`, 64-Bit Intel/AMD). Solange sie privat sind, braucht der Server einmalig eine Anmeldung: auf GitHub ein Token (classic) nur mit dem Recht `read:packages` erzeugen, dann `docker login ghcr.io -u <github-name>` (in Dockhand oder Portainer unter den Registries eintragen).
+Die fertigen Images liegen öffentlich in der GitHub-Registry (`ghcr.io`, 64-Bit Intel/AMD), eine Anmeldung ist nicht nötig.
 
 ### Variante A: Dockhand, Portainer oder ähnlich
 1. Neuen Stack anlegen und den Inhalt von `compose.yml` einfügen.
