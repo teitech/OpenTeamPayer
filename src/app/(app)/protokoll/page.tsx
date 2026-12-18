@@ -17,6 +17,7 @@ const LABELS: Record<string, string> = {
   wiederherstellungscodes_neu: "Neue Wiederherstellungscodes",
   storno: "Storno",
   einstellungen_geaendert: "Einstellungen geändert",
+  rundmail_gesendet: "Rundmail gesendet",
 };
 const ROLES: Record<string, string> = { admin: "Admin", kassenwart: "Kassenwart", mitglied: "Teammitglied" };
 
@@ -25,6 +26,7 @@ function detailText(action: string, d: Record<string, unknown> | null): string {
   if (action === "rolle_geaendert") return `${ROLES[String(d.von)] ?? d.von} → ${ROLES[String(d.an)] ?? d.an}`;
   if (action === "mitglied_angelegt") return `als ${ROLES[String(d.rolle)] ?? d.rolle}`;
   if (action === "einstellungen_geaendert") return String(d.geaendert ?? "");
+  if (action === "rundmail_gesendet") return `an ${d.empfaenger ?? 0} Mitglieder${Number(d.fehlgeschlagen) ? `, ${d.fehlgeschlagen} fehlgeschlagen` : ""}`;
   if (action === "storno") return `Grund: ${d.grund ?? ""}`;
   if (action === "passwort_geaendert" && d.ueber) return "über „Passwort vergessen“";
   if (action === "zwei_faktor_aus" && d.neu_einrichten) return "zum Neu-Einrichten";

@@ -19,7 +19,8 @@ export type AuditAction =
   | "zwei_faktor_zurueckgesetzt"
   | "wiederherstellungscodes_neu"
   | "storno"
-  | "einstellungen_geaendert";
+  | "einstellungen_geaendert"
+  | "rundmail_gesendet";
 
 /** Schreibt einen Protokolleintrag. Fehler hier dürfen die eigentliche Aktion nicht abbrechen. */
 export async function audit(actorId: string | null, action: AuditAction, targetId?: string | null, details?: Record<string, unknown>) {

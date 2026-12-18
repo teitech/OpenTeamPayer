@@ -13,6 +13,7 @@ const PATHS: Record<NavIcon | "more", string> = {
   announcement: "M4 10v4h3l9 5V5L7 10zM19 9a4 4 0 010 6",
   log: "M12 8v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z",
   settings: "M4 8h9M17 8h3M4 16h3M11 16h9M15 6v4M9 14v4",
+  broadcast: "M7 8h13v10H7zM7 9l6.5 5L20 9M4 5h13",
   guide: "M4 5a2 2 0 012-2h12v16H6a2 2 0 00-2 2zM4 21V5M8 7h6M8 11h6",
   more: "M5 12h.01M12 12h.01M19 12h.01",
 };

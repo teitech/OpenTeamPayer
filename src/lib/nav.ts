@@ -2,7 +2,7 @@
 import type { Feature } from "./settings";
 
 export type NavIcon =
-  | "home" | "account" | "events" | "ranking" | "message" | "team" | "cash" | "models" | "templates" | "announcement" | "log" | "settings" | "guide";
+  | "home" | "account" | "events" | "ranking" | "message" | "team" | "cash" | "models" | "templates" | "announcement" | "log" | "settings" | "guide" | "broadcast";
 
 export type NavItem = { href: string; label: string; short?: string; icon: NavIcon; group: "main" | "admin" };
 
@@ -21,6 +21,7 @@ export function buildNav(role: "admin" | "kassenwart" | "mitglied", features: Re
     staff && { href: "/kasse", label: "Kasse", icon: "cash", group: "admin" },
     staff && { href: "/modelle", label: "Zahlungsmodelle", icon: "models", group: "admin" },
     staff && { href: "/vorlagen", label: "Mail-Vorlagen", icon: "templates", group: "admin" },
+    staff && { href: "/rundmail", label: "Rundmail", icon: "broadcast", group: "admin" },
     staff && features.messages && { href: "/bekanntmachung", label: "Bekanntmachung", icon: "announcement", group: "admin" },
     admin && { href: "/protokoll", label: "Protokoll", icon: "log", group: "admin" },
     admin && { href: "/einstellungen", label: "Einstellungen", icon: "settings", group: "admin" },
