@@ -201,6 +201,11 @@ export const GUIDE: GuideSection[] = [
         "Anmeldeschluss nachträglich ändern: auf der Seite „Termine“ beim Termin unter „Anmeldeschluss ändern“. Das geht auch, wenn der Schluss schon vorbei ist (0 oder leer = offen bis zum Beginn). Es wird keine Mail verschickt.",
         "Für ein anderes Mitglied eintragen und Termin absagen geht ebenfalls direkt beim Termin.",
       ] },
+      { title: "Rundmail an alle", keywords: "rundmail massenmail alle mitglieder anschreiben ankündigung neue adresse domain umzug", text: [
+        "Unter „Rundmail“ schreibst du einmal Betreff und Text, und die App schickt die Mail an alle aktiven Mitglieder, zum Beispiel bei einer neuen Adresse der App. Jede Person bekommt sie einzeln mit persönlicher Anrede, niemand sieht die Adressen der anderen. Antworten gehen an dich.",
+        "Du siehst vorab eine Vorschau. Gesendet wird erst, wenn du den Haken setzt, dass die Mail jetzt an alle gehen soll. Das lässt sich nicht zurücknehmen. Platzhalter sind {Vorname}, {Nachname} und {Absender}, die Anrede und der Gruß mit deinem Namen kommen automatisch dazu.",
+        "Der Admin erreicht alle aktiven Mitglieder, der Kassenwart alle aktiven Teammitglieder und sich selbst. Nach einer Rundmail ist 10 Minuten Pause, damit nichts doppelt ankommt. Jede Rundmail steht im Protokoll, ohne Text und Namen.",
+      ] },
       { title: "Mail-Vorlagen und Mails senden", keywords: "vorlage platzhalter erinnerung zahlungserinnerung", text: [
         "Unter „Mail-Vorlagen“ legst du Texte mit Platzhaltern an (zum Beispiel Anrede, Vorname, offener Betrag). Auf der Mitgliedsseite sendest du sie unter „Mail an … senden“ mit Vorschau.",
       ] },

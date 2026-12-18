@@ -254,3 +254,19 @@ describe("Feiertage Niedersachsen", () => {
     expect(holidayName("2026-12-24")).toBeNull();
   });
 });
+
+import { badBroadcastPlaceholders, buildBroadcast } from "./broadcast";
+describe("Rundmail", () => {
+  it("setzt Anrede, Platzhalter und Gruß", () => {
+    const m = buildBroadcast("Neue Adresse für {Vorname}", "wir sind umgezogen.\nBis bald!", { greeting: "Liebe Anna,", firstName: "Anna", lastName: "Muster" }, "Bernd Test");
+    expect(m.subject).toBe("Neue Adresse für Anna");
+    expect(m.lines).toEqual(["Liebe Anna,", "", "wir sind umgezogen.", "Bis bald!", "", "Viele Grüße", "Bernd Test"]);
+  });
+  it("erkennt nicht erlaubte Platzhalter", () => {
+    expect(badBroadcastPlaceholders("{Vorname} {Absender} {Nachname}")).toEqual([]);
+    expect(badBroadcastPlaceholders("{Offener Betrag} {Vornam}")).toEqual(["Offener Betrag", "Vornam"]);
+  });
+  it("Betreff bleibt einzeilig", () => {
+    expect(buildBroadcast("a\nb", "x", { greeting: "Hallo A,", firstName: "A", lastName: "B" }, "C").subject).toBe("a b");
+  });
+});
