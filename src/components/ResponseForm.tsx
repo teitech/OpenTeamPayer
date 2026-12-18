@@ -3,11 +3,12 @@
 import { useState } from "react";
 import { Form } from "@/components/Form";
 import { saveResponse } from "@/app/actions/events";
+import type { PortionSettings } from "@/lib/settings";
 
 type Mine = { status: "ja" | "nein"; portions: number; comment: string | null } | undefined;
 
 /** Anmeldung/Abmeldung zu einem Termin. Mit `members` (nur Verwaltung) kann man für andere eintragen. */
-export function ResponseForm({ eventId, mine, members }: { eventId: string; mine?: Mine; members?: { id: string; name: string }[] }) {
+export function ResponseForm({ eventId, mine, members, portions }: { eventId: string; mine?: Mine; members?: { id: string; name: string }[]; portions: PortionSettings }) {
   const [status, setStatus] = useState<string>(mine?.status ?? "");
   return (
     <Form action={saveResponse} submit={mine && !members ? "Antwort ändern" : "Antwort speichern"} keepValues>
@@ -31,11 +32,11 @@ export function ResponseForm({ eventId, mine, members }: { eventId: string; mine
           <input type="radio" name="status" value="nein" className="size-5" checked={status === "nein"} onChange={() => setStatus("nein")} /> Ich komme nicht
         </label>
       </div>
-      {status === "ja" && (
+      {status === "ja" && portions.enabled && (
         <div>
-          <label className="label" htmlFor={`p-${eventId}`}>Anzahl Brötchen</label>
-          <select id={`p-${eventId}`} name="portions" className="input" defaultValue={String(mine?.status === "ja" ? mine.portions : 2)}>
-            {[1, 2, 3, 4, 5].map((n) => (
+          <label className="label" htmlFor={`p-${eventId}`}>Anzahl {portions.plural}</label>
+          <select id={`p-${eventId}`} name="portions" className="input" defaultValue={String(mine?.status === "ja" ? Math.min(mine.portions, portions.max) : portions.defaultCount)}>
+            {Array.from({ length: portions.max }, (_, i) => i + 1).map((n) => (
               <option key={n} value={n}>{n}</option>
             ))}
           </select>
@@ -43,7 +44,7 @@ export function ResponseForm({ eventId, mine, members }: { eventId: string; mine
       )}
       <div>
         <label className="label" htmlFor={`c-${eventId}`}>Kommentar (optional)</label>
-        <input id={`c-${eventId}`} name="comment" maxLength={140} defaultValue={mine?.comment ?? ""} className="input" placeholder="z. B. nur 1 Brötchen, ich mache Diät" />
+        <input id={`c-${eventId}`} name="comment" maxLength={140} defaultValue={mine?.comment ?? ""} className="input" placeholder={portions.enabled ? `z. B. nur 1 ${portions.singular}, ich mache Diät` : "z. B. ich komme etwas später"} />
       </div>
     </Form>
   );

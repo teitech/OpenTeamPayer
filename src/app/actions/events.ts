@@ -33,8 +33,9 @@ export async function saveResponse(_: FormState, f: FormData): Promise<FormState
   if (status !== "ja" && status !== "nein") return { error: "Bitte „Ich komme“ oder „Ich komme nicht“ wählen." };
   const comment = str(f, "comment");
   if (comment.length > 140) return { error: "Der Kommentar darf höchstens 140 Zeichen haben." };
-  const portions = status === "ja" ? Number(str(f, "portions") || 1) : 0;
-  if (status === "ja" && (!Number.isInteger(portions) || portions < 1 || portions > 5)) return { error: "Bitte eine Anzahl zwischen 1 und 5 wählen." };
+  const ps = (await getSettings()).portions;
+  const portions = status !== "ja" ? 0 : ps.enabled ? Number(str(f, "portions") || ps.defaultCount) : 1;
+  if (status === "ja" && (!Number.isInteger(portions) || portions < 1 || portions > ps.max)) return { error: `Bitte eine Anzahl zwischen 1 und ${ps.max} wählen.` };
 
   const admin = createAdminClient();
   const { data: ev } = await admin.from("events").select("id, event_date, event_time, deadline_hours, cancelled").eq("id", str(f, "event_id")).maybeSingle();

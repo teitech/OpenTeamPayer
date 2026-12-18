@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { holidayName } from "@/lib/holidays";
 import { getSettings } from "@/lib/data";
+import { portionText } from "@/lib/settings";
 import { requireUser, requireFeature } from "@/lib/auth";
 import { createAdminClient } from "@/lib/db";
 import { todayBerlin } from "@/lib/schedule";
@@ -18,7 +19,7 @@ export default async function Termine() {
   const me = await requireUser();
   const staff = me.role !== "mitglied";
   const admin = createAdminClient();
-  const { holidayRegion } = await getSettings();
+  const { holidayRegion, portions: ps } = await getSettings();
   const events = await loadUpcoming(admin, todayBerlin());
   const ids = events.map((e) => e.id);
   const [{ data: bs }, { data: rs }, { data: people }] = await Promise.all([
@@ -74,7 +75,7 @@ export default async function Termine() {
               {staff && !e.cancelled && holiday && <p className="text-sm pl-5 text-danger font-semibold">📅 Feiertag: {holiday}. Termin absagen?</p>}
               {!e.cancelled && (
                 <p className="text-sm pl-5">
-                  <span className="text-mint font-semibold">{yes.length} zugesagt</span> · {no.length} abgesagt · <span className={open.length ? "text-danger" : ""}>{open.length} ohne Antwort</span> · {portions} Brötchen ·{" "}
+                  <span className="text-mint font-semibold">{yes.length} zugesagt</span> · {no.length} abgesagt · <span className={open.length ? "text-danger" : ""}>{open.length} ohne Antwort</span> · {ps.enabled && <>{portionText(portions, ps)} ·{" "}</>}
                   {mine ? (
                     <span className="text-mint">du: {mine.status === "ja" ? "kommst" : "kommst nicht"}</span>
                   ) : locked ? (
@@ -98,13 +99,13 @@ export default async function Termine() {
             ) : (
               <>
                 {!mine && !locked && <p className="text-danger font-semibold">Du hast noch nicht geantwortet.</p>}
-                {mine && <p className="muted">Deine Antwort: {mine.status === "ja" ? `Ich komme (${mine.portions} Brötchen)` : "Ich komme nicht"}</p>}
+                {mine && <p className="muted">Deine Antwort: {mine.status === "ja" ? (ps.enabled ? `Ich komme (${portionText(mine.portions, ps)})` : "Ich komme") : "Ich komme nicht"}</p>}
                 {locked ? (
                   <p className="muted">Der Anmeldeschluss ist vorbei. Änderungen übernehmen Admin oder Kassenwart.</p>
                 ) : (
                   <>
                     {e.deadline_hours !== null && <p className="muted text-sm">Anmeldeschluss: {fmtDateTime(new Date(lockMs(e)).toISOString())}</p>}
-                    <ResponseForm eventId={e.id} mine={mine} />
+                    <ResponseForm eventId={e.id} mine={mine} portions={ps} />
                   </>
                 )}
 
@@ -130,7 +131,7 @@ export default async function Termine() {
                     <ul className="space-y-1 text-sm">
                       {yes.map((t) => (
                         <li key={t.id}>
-                          {t.name} <span className="muted">· {byMember.get(t.id)!.portions}</span>
+                          {t.name} {ps.enabled && <span className="muted">· {byMember.get(t.id)!.portions}</span>}
                           {byMember.get(t.id)!.comment && <span className="muted block">„{byMember.get(t.id)!.comment}“</span>}
                         </li>
                       ))}
@@ -164,7 +165,7 @@ export default async function Termine() {
                   <details>
                     <summary className="muted cursor-pointer text-sm">Für ein anderes Mitglied eintragen (Admin/Kassenwart)</summary>
                     <div className="mt-3">
-                      <ResponseForm eventId={e.id} members={team} />
+                      <ResponseForm eventId={e.id} members={team} portions={ps} />
                     </div>
                   </details>
                 )}

@@ -181,6 +181,7 @@ describe("Einkäufer-Hinweis", () => {
   });
 });
 
+import { toSettings } from "./settings";
 import { breakdownLabel, portionBreakdown, shoppingSummary } from "./shopping";
 
 describe("Einkaufskachel", () => {
@@ -191,6 +192,18 @@ describe("Einkaufskachel", () => {
   it("erzeugt den Kopiertext", () => {
     expect(shoppingSummary("Frühstück", "Fr 13.11.2026", 9, 17, ["A B", "C D"])).toBe("Frühstück Fr 13.11.2026: 9 Personen, 17 Brötchen. Einkauf: A B, C D");
     expect(shoppingSummary("Frühstück", "Fr 13.11.2026", 1, 1, [])).toBe("Frühstück Fr 13.11.2026: 1 Person, 1 Brötchen.");
+  });
+  it("nutzt eigene Bezeichnungen und kann Portionen ausblenden", () => {
+    const kuchen = { enabled: true, singular: "Stück Kuchen", plural: "Stücke Kuchen", defaultCount: 1, max: 3 };
+    expect(breakdownLabel({ people: 2, each: 1 }, kuchen)).toBe("2 Personen mit 1 Stück Kuchen");
+    expect(breakdownLabel({ people: 1, each: 3 }, kuchen)).toBe("1 Person mit 3 Stücke Kuchen");
+    expect(shoppingSummary("Kaffee", "Mo", 4, 6, [], kuchen)).toBe("Kaffee Mo: 4 Personen, 6 Stücke Kuchen.");
+    expect(shoppingSummary("Kaffee", "Mo", 4, 4, ["A B"], { ...kuchen, enabled: false })).toBe("Kaffee Mo: 4 Personen. Einkauf: A B");
+  });
+  it("liest Portionen-Einstellungen mit Standardwerten", () => {
+    expect(toSettings(null).portions).toEqual({ enabled: true, singular: "Brötchen", plural: "Brötchen", defaultCount: 2, max: 5 });
+    expect(toSettings({ portions_enabled: false, portion_singular: "Pizza", portion_plural: "Pizzen", portion_default: 1, portion_max: 2 }).portions)
+      .toEqual({ enabled: false, singular: "Pizza", plural: "Pizzen", defaultCount: 1, max: 2 });
   });
 });
 
