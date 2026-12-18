@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { CopyButton } from "@/components/CopyButton";
 import type { CodesState } from "@/app/actions/security";
 
 /** Formular, dessen Aktion Wiederherstellungscodes zurückgeben kann; zeigt sie einmalig an. */
@@ -20,7 +21,7 @@ export function CodesForm({ action, submit, children }: { action: (s: CodesState
           falls du dein Handy nicht zur Hand hast. Sie werden nur jetzt angezeigt.
         </p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn btn-ghost" onClick={() => navigator.clipboard.writeText(text)}>Kopieren</button>
+          <CopyButton text={text} label="Kopieren" />
           <button type="button" className="btn btn-ghost" onClick={() => window.print()}>Drucken</button>
           <a href="/" className="btn">Fertig</a>
         </div>
