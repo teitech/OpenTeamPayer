@@ -1,4 +1,4 @@
-# TeamPayer im Homelab installieren
+# OpenTeamPayer im Homelab installieren
 
 Gebraucht wird ein Server (z. B. eine VM unter Proxmox) oder NAS mit Docker und Docker Compose (64 Bit, ab 2 GB RAM), ein **Reverse Proxy mit HTTPS** (Caddy, Nginx Proxy Manager, Traefik, NAS-Proxy), eine eigene Domain oder DynDNS-Adresse und ein E-Mail-Postfach zum Versenden.
 
@@ -47,7 +47,7 @@ Das legt `.env` mit zufälligen Geheimnissen an. Darin eintragen:
 | `APP_URL` | öffentliche Adresse mit `https://` |
 | `APP_BIND` | `127.0.0.1:3000`, wenn der Proxy direkt auf diesem Server läuft; sonst `<IP-dieses-Servers>:3000` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Mailversand (Port 587 oder 465) |
-| `MAIL_FROM` | Absender, z. B. `"TeamPayer <teamkasse@deine-domain.de>"` |
+| `MAIL_FROM` | Absender, z. B. `"OpenTeamPayer <teamkasse@deine-domain.de>"` |
 
 Ein Proxy, der selbst in Docker läuft, erreicht `127.0.0.1` des Servers nicht: dann die IP des Servers in `APP_BIND` eintragen. Eine Netzwerk-Adresse **nie** per Portfreigabe direkt ins Internet stellen: nach außen gehört nur der Proxy.
 
@@ -95,7 +95,7 @@ docker compose up -d
 ```
 In Dockhand oder Portainer: Stack mit „neu laden (pull)“ starten. Bei Variante B vorher `git pull`, falls sich `compose.yml` geändert hat. Neue Datenbank-Änderungen werden beim Start automatisch eingespielt. Vorher eine Sicherung anlegen. Auch die Basis-Images regelmäßig erneuern: `docker compose pull`, danach `docker compose up -d`.
 
-## Von einer TeamPayer-Installation auf Supabase umziehen
+## Von einer bisherigen TeamPayer-Version (Supabase) umziehen
 `scripts/import-supabase.mjs` übernimmt alle Daten samt Passwörtern. Die Ziel-Datenbank wird dabei **geleert**, die Quelle nur gelesen.
 
 Für Probeläufe **vorher** verhindern, dass Mitglieder doppelte Mails bekommen: `SMTP_HOST=mailpit`, `SMTP_PORT=1025` in `.env` und mit `docker compose --profile test up -d` starten.

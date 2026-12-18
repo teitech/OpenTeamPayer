@@ -26,7 +26,7 @@ try {
   });
   let mailed = false;
   if (!show) {
-    mailed = await trySendMail(email, "Willkommen bei TeamPayer (Admin)", [
+    mailed = await trySendMail(email, "Willkommen bei OpenTeamPayer (Admin)", [
       greeting(gender, first_name), "",
       `Anmeldung: ${process.env.APP_URL}/login`, `E-Mail: ${email}`, `Vorläufiges Passwort: ${temp}`,
       "(7 Tage gültig, muss bei der ersten Anmeldung geändert werden)",

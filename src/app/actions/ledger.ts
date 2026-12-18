@@ -45,7 +45,7 @@ export async function confirmPayment(_: FormState, f: FormData): Promise<FormSta
 
   const { data: m } = await admin.from("profiles").select("email, gender, first_name").eq("id", memberId).maybeSingle();
   if (m) {
-    sendMail(m.email, "TeamPayer: Zahlung bestätigt", [
+    sendMail(m.email, "OpenTeamPayer: Zahlung bestätigt", [
       greeting(m.gender, m.first_name), "",
       `deine Zahlung über ${formatEuro(b.amount)} vom ${b.date.split("-").reverse().join(".")} wurde von ${actor.first_name} ${actor.last_name} bestätigt. Danke!`,
     ]).catch(() => {});
@@ -69,7 +69,7 @@ export async function bookCredit(_: FormState, f: FormData): Promise<FormState> 
   if (refund && f.get("notify")) {
     const { data: m } = await admin.from("profiles").select("email, gender, first_name").eq("id", memberId).maybeSingle();
     if (m) {
-      sendMail(m.email, "TeamPayer: Auszahlung", [
+      sendMail(m.email, "OpenTeamPayer: Auszahlung", [
         greeting(m.gender, m.first_name), "",
         `dir wurden ${formatEuro(b.amount)} aus der Teamkasse erstattet (${b.date.split("-").reverse().join(".")}, gebucht von ${actor.first_name} ${actor.last_name}).`,
         `Bemerkung: ${b.note}`,
@@ -114,7 +114,7 @@ export async function bookPayout(_: FormState, f: FormData): Promise<FormState> 
     const { data: m } = await admin.from("profiles").select("email, gender, first_name").eq("id", memberId).maybeSingle();
     if (m) {
       const day = (d: string) => d.split("-").reverse().join(".");
-      sendMail(m.email, advance ? "TeamPayer: Vorschuss" : "TeamPayer: Auszahlung", [
+      sendMail(m.email, advance ? "OpenTeamPayer: Vorschuss" : "OpenTeamPayer: Auszahlung", [
         greeting(m.gender, m.first_name), "",
         advance
           ? `dir wurden ${formatEuro(b.amount)} als Vorschuss aus der Teamkasse ausgezahlt (${day(b.date)}, gebucht von ${actor.first_name} ${actor.last_name}).`

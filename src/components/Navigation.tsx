@@ -52,9 +52,9 @@ export function Sidebar({ items, who }: Props) {
   const pathname = usePathname();
   return (
     <aside className="hidden md:flex print:hidden sticky top-0 h-dvh w-60 shrink-0 flex-col gap-3 p-3 border-r border-[var(--card-border)] bg-[var(--card)]">
-      <Link href="/" className="text-mint font-bold flex items-center gap-2 px-2" aria-label="TeamPayer, zur Übersicht">
-        <img src="/teampayer-logo.svg" alt="" width={44} height={44} />
-        TeamPayer
+      <Link href="/" className="text-mint font-bold flex items-center gap-2 px-2" aria-label="OpenTeamPayer, zur Übersicht">
+        <img src="/openteampayer-logo.svg" alt="" width={44} height={44} />
+        OpenTeamPayer
       </Link>
       <nav aria-label="Hauptnavigation" className="min-h-0 flex-1 overflow-y-auto space-y-3">
         <Groups items={items} pathname={pathname} />

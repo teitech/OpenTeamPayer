@@ -19,9 +19,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="flex-1 min-w-0">
         <div className="mx-auto max-w-5xl p-4 pb-24 md:pb-4 space-y-5">
           <header className="md:hidden flex items-center">
-            <Link href="/" className="text-mint font-bold flex items-center gap-2" aria-label="TeamPayer, zur Übersicht">
-              <img src="/teampayer-logo.svg" alt="" width={36} height={36} />
-              TeamPayer
+            <Link href="/" className="text-mint font-bold flex items-center gap-2" aria-label="OpenTeamPayer, zur Übersicht">
+              <img src="/openteampayer-logo.svg" alt="" width={36} height={36} />
+              OpenTeamPayer
             </Link>
           </header>
           {celebration && <PaymentCelebration {...celebration} />}

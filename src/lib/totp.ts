@@ -3,7 +3,7 @@ import { Secret, TOTP } from "otpauth";
 
 /** TOTP nach RFC 6238 (SHA-1, 6 Stellen, 30 s): funktioniert mit allen gängigen Authenticator-Apps. */
 export const TOTP_PERIOD = 30;
-const ISSUER = "TeamPayer";
+const ISSUER = "OpenTeamPayer";
 
 export function newTotpSecret(): string {
   return new Secret({ size: 20 }).base32;

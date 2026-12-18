@@ -13,7 +13,7 @@ export default async function Anleitung() {
       <div>
         <h1 className="text-2xl font-bold">Anleitung</h1>
         <p className="muted text-sm">
-          So funktioniert TeamPayer. Stand: {fmtDate(GUIDE_UPDATED)}.
+          So funktioniert OpenTeamPayer. Stand: {fmtDate(GUIDE_UPDATED)}.
           {staff ? " Du siehst auch die Abschnitte für Admin und Kassenwart." : ""}
         </p>
       </div>

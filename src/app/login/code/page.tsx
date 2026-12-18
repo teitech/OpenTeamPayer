@@ -10,7 +10,7 @@ export default async function Page() {
     <AuthShell title="Bestätigungscode">
       {ch ? (
         <>
-          <p className="muted">Öffne deine Authenticator-App und gib den 6-stelligen Code für TeamPayer ein.</p>
+          <p className="muted">Öffne deine Authenticator-App und gib den 6-stelligen Code für OpenTeamPayer ein.</p>
           <Form action={loginCode} submit="Anmelden">
             <Field label="Code" name="code" type="text" autoComplete="one-time-code" hint="Handy nicht zur Hand? Dann einen deiner Wiederherstellungscodes eingeben (xxxxx-xxxxx)." />
           </Form>
