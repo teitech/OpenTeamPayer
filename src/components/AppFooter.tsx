@@ -1,11 +1,10 @@
-import Link from "next/link";
 import pkg from "../../package.json";
 import { CoinCupLogo } from "./CoinCupLogo";
 import { getSettings } from "@/lib/data";
 import { linkify } from "@/lib/settings";
 
-/** Fest sind nur Name, Version und Anleitung; der restliche Text kommt aus den Einstellungen. */
-export async function AppFooter({ animatedLogo = false, guide = false }: { animatedLogo?: boolean; guide?: boolean }) {
+/** Fest sind nur Name und Version; der restliche Text kommt aus den Einstellungen. */
+export async function AppFooter({ animatedLogo = false }: { animatedLogo?: boolean }) {
   const { footerText } = await getSettings();
   return (
     <footer className="muted text-sm text-center py-3 space-y-1">
@@ -29,11 +28,6 @@ export async function AppFooter({ animatedLogo = false, guide = false }: { anima
           )}
         </p>
       ))}
-      {guide && (
-        <p className="pt-2">
-          <Link href="/anleitung" className="btn btn-ghost">📖 Anleitung</Link>
-        </p>
-      )}
     </footer>
   );
 }

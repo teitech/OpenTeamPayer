@@ -87,7 +87,7 @@ export default async function Einstellungen() {
             <label className="label" htmlFor="footer_text">Text im Fuß der Seite</label>
             <textarea id="footer_text" name="footer_text" rows={4} maxLength={FOOTER_MAX} className="input" defaultValue={s.footerText} />
             <p className="muted text-sm">
-              Jede Zeile wird ein Absatz, Web-Adressen (https://…) werden zu Links. Der Text ist auch auf der Anmeldeseite sichtbar. Name, Version und „Anleitung“ stehen immer dort.
+              Jede Zeile wird ein Absatz, Web-Adressen (https://…) werden zu Links. Der Text ist auch auf der Anmeldeseite sichtbar. Name und Version stehen immer dort.
             </p>
           </div>
         </Form>

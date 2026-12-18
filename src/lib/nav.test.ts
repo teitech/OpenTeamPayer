@@ -9,6 +9,10 @@ describe("Navigation", () => {
     expect(items.every((i) => i.group === "main")).toBe(true);
     expect(items.map((i) => i.label)).toContain("Team");
   });
+  it("Anleitung steht für alle im Menü", () => {
+    expect(buildNav("mitglied", all).map((i) => i.href)).toContain("/anleitung");
+    expect(buildNav("admin", all).map((i) => i.href)).toContain("/anleitung");
+  });
   it("Protokoll und Einstellungen nur für Admin", () => {
     const hrefs = buildNav("kassenwart", all).map((i) => i.href);
     expect(hrefs).toContain("/kasse");

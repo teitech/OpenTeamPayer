@@ -26,7 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </header>
           {celebration && <PaymentCelebration {...celebration} />}
           <main>{children}</main>
-          <AppFooter guide />
+          <AppFooter />
         </div>
       </div>
       <BottomNav items={items} who={who} />
