@@ -18,6 +18,17 @@ Selbst gehostete Teamkasse (Kaffeekasse) für Abteilungen, Vereine und Gruppen: 
 - Integrierte Anleitung mit Suche
 - Zwei-Faktor-Anmeldung, Geräteliste, Protokoll, Module ein- und ausschaltbar, Feiertage je Bundesland
 
+## So sieht es aus
+Alle Bilder zeigen erfundene Demo-Daten.
+
+| Übersicht | Mitglieder |
+|---|---|
+| ![Übersicht](docs/screenshots/uebersicht.png) | ![Mitglieder](docs/screenshots/mitglieder.png) |
+| **Kasse** | **Termine** |
+| ![Kasse](docs/screenshots/kasse.png) | ![Termine](docs/screenshots/termine.png) |
+| **Ranking** | **Anleitung** |
+| ![Ranking](docs/screenshots/ranking.png) | ![Anleitung](docs/screenshots/anleitung.png) |
+
 ## Installation mit Docker (Homelab)
 Siehe **[docs/INSTALL.md](docs/INSTALL.md)**.
 
