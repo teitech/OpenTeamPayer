@@ -51,6 +51,12 @@ Das legt `.env` mit zufälligen Geheimnissen an. Darin eintragen:
 
 Ein Proxy, der selbst in Docker läuft, erreicht `127.0.0.1` des Servers nicht: dann die IP des Servers in `APP_BIND` eintragen. Eine Netzwerk-Adresse **nie** per Portfreigabe direkt ins Internet stellen: nach außen gehört nur der Proxy.
 
+**Achtung bei einer festen IP in `APP_BIND`:** Startet der Server neu, kann Docker vor dem Netzwerk fertig sein. Dann scheitert das Binden an die IP („cannot assign requested address“), die App bleibt nach dem Neustart aus, und Docker versucht es nicht noch einmal. Alle anderen Dienste laufen dann, nur die Seite zeigt „502“. Zwei sichere Wege:
+- `APP_BIND=0.0.0.0:3000` (auf allen Adressen des Servers). Das ist unkritisch, solange der Server nicht direkt aus dem Internet erreichbar ist und nur dein Proxy nach außen steht.
+- Oder Docker erst nach dem Netzwerk starten lassen: `sudo systemctl edit docker`, dort `[Unit]` und `After=network-online.target` und `Wants=network-online.target` eintragen. Das hilft nur, wenn die IP beim Hochfahren zuverlässig vor Docker da ist.
+
+Bleibt die App nach einem Neustart aus: in Dockhand oder mit `docker compose up -d` einmal starten und mit `sudo journalctl -u docker | grep 'cannot assign'` prüfen.
+
 **`.env` zusätzlich sicher aufbewahren** (z. B. im Passwort-Manager). Ohne `APP_SECRET` funktionieren die Zwei-Faktor-Anmeldungen nach einer Wiederherstellung nicht mehr. Er darf nie geändert werden. Er ist nicht Teil der Datensicherung.
 
 ```bash
