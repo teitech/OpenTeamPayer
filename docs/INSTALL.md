@@ -6,7 +6,7 @@ Datenbank und Hilfsdienste sind nur im internen Docker-Netz erreichbar, die App 
 
 ## 1. Reverse Proxy
 Die Adresse (Domain bzw. DynDNS) zeigt auf deinen Proxy, der das Zertifikat besorgt und an die App weiterleitet. Er muss
-- HTTPS bereitstellen und auf `http://<APP_BIND>` weiterleiten,
+- HTTPS bereitstellen und an die App weiterleiten (`http://<IP-des-Servers>:<Port>`, der Port steht in `APP_BIND`, siehe Abschnitt 2),
 - die Adresse des Aufrufers in `X-Forwarded-For` setzen oder anhängen (Caddy und nginx tun das),
 - `/api/cron` von außen sperren.
 
@@ -45,15 +45,22 @@ Das legt `.env` mit zufälligen Geheimnissen an. Darin eintragen:
 | Eintrag | Bedeutung |
 |---|---|
 | `APP_URL` | öffentliche Adresse mit `https://` |
-| `APP_BIND` | `127.0.0.1:3000`, wenn der Proxy direkt auf diesem Server läuft; sonst `<IP-dieses-Servers>:3000` |
+| `APP_BIND` | Wo die App für deinen Proxy lauscht, siehe die Auswahl unten |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Mailversand (Port 587 oder 465) |
 | `MAIL_FROM` | Absender, z. B. `"OpenTeamPayer <teamkasse@deine-domain.de>"` |
 
-Ein Proxy, der selbst in Docker läuft, erreicht `127.0.0.1` des Servers nicht: dann die IP des Servers in `APP_BIND` eintragen. Eine Netzwerk-Adresse **nie** per Portfreigabe direkt ins Internet stellen: nach außen gehört nur der Proxy.
+**`APP_BIND` richtig wählen:**
 
-**Achtung bei einer festen IP in `APP_BIND`:** Startet der Server neu, kann Docker vor dem Netzwerk fertig sein. Dann scheitert das Binden an die IP („cannot assign requested address“), die App bleibt nach dem Neustart aus, und Docker versucht es nicht noch einmal. Alle anderen Dienste laufen dann, nur die Seite zeigt „502“. Zwei sichere Wege:
-- `APP_BIND=0.0.0.0:3000` (auf allen Adressen des Servers). Das ist unkritisch, solange der Server nicht direkt aus dem Internet erreichbar ist und nur dein Proxy nach außen steht.
-- Oder Docker erst nach dem Netzwerk starten lassen: `sudo systemctl edit docker`, dort `[Unit]` und `After=network-online.target` und `Wants=network-online.target` eintragen. Das hilft nur, wenn die IP beim Hochfahren zuverlässig vor Docker da ist.
+| Dein Proxy läuft … | Eintrag in `APP_BIND` |
+|---|---|
+| auf demselben Server, direkt (nicht in Docker) | `127.0.0.1:3000` (Standard, nur dieser Server erreicht die App) |
+| auf einem anderen Rechner im Heimnetz, oder selbst in Docker | `0.0.0.0:3000` (die App lauscht auf allen Adressen des Servers) |
+
+Den Port kannst du ändern (z. B. `0.0.0.0:3020`, wenn 3000 schon belegt ist). Dein Proxy leitet dann auf `<IP-des-Servers>:3020` weiter. Ein Proxy, der selbst in Docker läuft, erreicht `127.0.0.1` des Servers nicht, deshalb gilt für ihn die zweite Zeile.
+
+Mit `0.0.0.0` ist die App im ganzen Heimnetz auf diesem Port erreichbar, auch ohne den Proxy. Das ist in Ordnung, solange der Server nicht direkt aus dem Internet erreichbar ist: Nach außen (Portfreigabe im Router) gehört nur der Proxy mit HTTPS, **nie** der App-Port. Docker umgeht außerdem eine Firewall wie `ufw`, verlass dich also nicht darauf.
+
+Warum nicht einfach die Server-IP (`192.168.x.y:3000`)? Startet der Server neu, kann Docker vor dem Netzwerk fertig sein. Dann scheitert das Binden an die IP („cannot assign requested address“), die App bleibt nach dem Neustart aus, und Docker versucht es nicht noch einmal. Alle anderen Dienste laufen, nur die Seite zeigt „502“. Mit `0.0.0.0` passiert das nicht. Wer trotzdem eine feste IP will, lässt Docker erst nach dem Netzwerk starten: `sudo systemctl edit docker`, dort unter `[Unit]` die Zeilen `After=network-online.target` und `Wants=network-online.target` eintragen.
 
 Bleibt die App nach einem Neustart aus: in Dockhand oder mit `docker compose up -d` einmal starten und mit `sudo journalctl -u docker | grep 'cannot assign'` prüfen.
 
