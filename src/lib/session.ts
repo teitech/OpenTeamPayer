@@ -82,35 +82,60 @@ export async function destroyAllSessions(userId: string, opts: { keepCurrent?: b
   else await sql()`delete from public.sessions where user_id = ${userId}`;
 }
 
-/** Passwort setzen; beendet alle anderen Sitzungen und offenen Reset-Links. */
+/** Passwort setzen; beendet alle anderen Sitzungen und offenen Mail-Links. */
 export async function setPassword(userId: string, pw: string, opts: { keepCurrentSession?: boolean } = {}): Promise<void> {
   const hash = await hashPassword(pw);
   await sql()`update public.app_users set password_hash = ${hash}, password_changed_at = now() where id = ${userId}`;
-  await sql()`delete from public.password_resets where user_id = ${userId} and purpose = 'reset'`;
+  await revokePendingAccess(userId);
   await destroyAllSessions(userId, { keepCurrent: opts.keepCurrentSession });
 }
 
 // ---------- Anmelde-Bremse ----------
 
 
-/** true, wenn für diese Adresse oder IP zu viele Fehlversuche vorliegen. */
-export async function isThrottled(email: string): Promise<boolean> {
+/**
+ * Zählt den Versuch, BEVOR geprüft wird, und liefert seine Nummer (oder null, wenn gebremst).
+ * Die Sperren lassen gleichzeitige Anfragen nacheinander zählen; sonst kämen alle an der Grenze vorbei.
+ * Jeder Versuch gilt als Fehlversuch, bis releaseAttempt() oder recordSuccess() ihn entfernt.
+ */
+export async function reserveAttempt(key: string): Promise<number | null> {
   const { ip } = await clientInfo();
-  const [r] = await sql()`
-    select
-      count(*) filter (where lower(email) = ${email}) as by_mail,
-      count(*) filter (where ${ip}::text is not null and ip = ${ip}) as by_ip
-    from public.login_attempts
-    where not success and created_at > now() - make_interval(mins => ${THROTTLE_WINDOW_MIN})`;
-  return throttleState(Number(r.by_mail), Number(r.by_ip)).blocked;
+  const email = key.slice(0, 200);
+  const id = await sql().begin(async (tx) => {
+    // Immer in derselben Reihenfolge sperren (IP, dann Adresse), damit nichts verklemmt
+    await tx`select pg_advisory_xact_lock(hashtext(${"login-ip:" + (ip ?? "")}))`;
+    await tx`select pg_advisory_xact_lock(hashtext(${"login-mail:" + email}))`;
+    const [r] = await tx`
+      select
+        count(*) filter (where lower(email) = ${email}) as by_mail,
+        count(*) filter (where ${ip}::text is not null and ip = ${ip}) as by_ip
+      from public.login_attempts
+      where not success and created_at > now() - make_interval(mins => ${THROTTLE_WINDOW_MIN})`;
+    if (throttleState(Number(r.by_mail), Number(r.by_ip)).blocked) return null;
+    const [row] = await tx`insert into public.login_attempts (email, ip, success) values (${email}, ${ip}, false) returning id`;
+    return Number(row.id);
+  });
+  return id as number | null;
 }
 
-export async function recordAttempt(email: string, success: boolean): Promise<void> {
+/** Der Versuch war richtig (oder zählt nicht): wieder entfernen. */
+export async function releaseAttempt(id: number): Promise<void> {
+  await sql()`delete from public.login_attempts where id = ${id}`;
+}
+
+/** Erfolgreiche Anmeldung: Fehlversuche dieser Adresse zurücksetzen. */
+export async function recordSuccess(email: string): Promise<void> {
   const { ip } = await clientInfo();
-  await sql()`insert into public.login_attempts (email, ip, success) values (${email.slice(0, 200)}, ${ip}, ${success})`;
-  if (success) await sql()`delete from public.login_attempts where lower(email) = ${email} and not success`;
+  await sql()`delete from public.login_attempts where lower(email) = ${email} and not success`;
+  await sql()`insert into public.login_attempts (email, ip, success) values (${email.slice(0, 200)}, ${ip}, true)`;
   // Alte Einträge wegräumen
   await sql()`delete from public.login_attempts where created_at < now() - interval '30 days'`;
+}
+
+/** Offene Mail-Links und halbfertige Anmeldungen verfallen (nach Passwort-/E-Mail-Wechsel oder Sperre). */
+export async function revokePendingAccess(userId: string): Promise<void> {
+  await sql()`delete from public.password_resets where user_id = ${userId}`;
+  await sql()`delete from public.login_challenges where user_id = ${userId}`;
 }
 
 // ---------- Einmal-Links (Passwort vergessen, E-Mail bestätigen) ----------

@@ -6,7 +6,7 @@ import { requireAdmin, requireStaff, type Profile, type Role } from "@/lib/auth"
 import { createAdminClient } from "@/lib/db";
 import { banAccount, createAccount, deleteAccount, setAccountEmail, setAccountPassword } from "@/lib/accounts";
 import { generateTempPassword, TEMP_PASSWORD_DAYS } from "@/lib/password";
-import { sendPasswordReset, sendWelcome, type Gender } from "@/lib/mail";
+import { sendPasswordReset, sendSecurityNotice, sendWelcome, type Gender } from "@/lib/mail";
 import { isIsoDate } from "@/lib/money";
 import { isRecurring, type Schedule } from "@/lib/schedule";
 import { balance } from "@/lib/ledger";
@@ -139,7 +139,14 @@ export async function updateMember(_: FormState, f: FormData): Promise<FormState
   const { error } = await admin.from("profiles").update(update).eq("id", id);
   if (error) return { error: error.message };
   if (update.role && update.role !== target.role) await audit(actor.id, "rolle_geaendert", id, { von: target.role, an: update.role });
-  if (update.email && update.email !== target.email) await audit(actor.id, "email_geaendert", id);
+  if (update.email && update.email !== target.email) {
+    await audit(actor.id, "email_geaendert", id);
+    // Hinweis an die bisherige Adresse, damit eine unerwünschte Änderung auffällt
+    await sendSecurityNotice(
+      { email: target.email, gender: target.gender, first_name: target.first_name },
+      `${actor.first_name} ${actor.last_name} hat die E-Mail-Adresse deines OpenTeamPayer-Kontos auf ${update.email} geändert`,
+    );
+  }
   revalidatePath("/mitglieder");
   revalidatePath(`/mitglieder/${id}`);
   return { ok: "Gespeichert." };

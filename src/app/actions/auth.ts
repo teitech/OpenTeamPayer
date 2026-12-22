@@ -1,11 +1,13 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { requireUser } from "@/lib/auth";
 import { createAdminClient, sql } from "@/lib/db";
 import { validateNewPassword } from "@/lib/password";
 import { sendMail, sendSecurityNotice, greeting, type Gender } from "@/lib/mail";
 import { audit } from "@/lib/audit";
-import { createChallenge, endChallenge, failChallenge, readChallenge, verifySecondFactor } from "@/lib/mfa";
+import { claimChallengeAttempt, createChallenge, dropChallenge, endChallenge, readChallenge, verifySecondFactor } from "@/lib/mfa";
 import { setAccountEmail } from "@/lib/accounts";
 import {
   consumeMailToken,
@@ -14,8 +16,9 @@ import {
   createSession,
   destroySession,
   getSessionUserId,
-  isThrottled,
-  recordAttempt,
+  recordSuccess,
+  releaseAttempt,
+  reserveAttempt,
   setPassword,
   verifyPassword,
 } from "@/lib/session";
@@ -39,14 +42,16 @@ export async function login(_: FormState, formData: FormData): Promise<FormState
   const email = String(formData.get("email") ?? "").trim().toLowerCase().slice(0, 200);
   const password = String(formData.get("password") ?? "").slice(0, 200);
   if (!email || !password) return { error: "Bitte E-Mail und Passwort eingeben." };
-  if (await isThrottled(email)) return { error: THROTTLED };
+  const attempt = await reserveAttempt(email);
+  if (attempt === null) return { error: THROTTLED };
 
   const u = await account(email);
   const ok = await verifyPassword(password, u?.password_hash);
   if (!u || !ok) {
-    await recordAttempt(email, false);
     return { error: "E-Mail oder Passwort ist falsch." };
   }
+  // Passwort war richtig: zählt nicht als Fehlversuch
+  await releaseAttempt(attempt);
   if (!u.active || isBanned(u)) return { error: "Dieses Konto ist nicht aktiv." };
   if (u.must_change_password && u.temp_password_expires_at && new Date(u.temp_password_expires_at) < new Date()) {
     return { error: "Das vorläufige Passwort ist abgelaufen. Bitte Kassenwart oder Admin um ein neues bitten." };
@@ -55,7 +60,7 @@ export async function login(_: FormState, formData: FormData): Promise<FormState
     await createChallenge(u.id);
     redirect("/login/code");
   }
-  await recordAttempt(email, true);
+  await recordSuccess(email);
   await createSession(u.id);
   redirect(u.must_change_password ? "/passwort-aendern" : "/");
 }
@@ -67,15 +72,19 @@ export async function loginCode(_: FormState, formData: FormData): Promise<FormS
   if (!ch) return { error: "Die Anmeldung ist abgelaufen. Bitte noch einmal mit Passwort anmelden." };
   const [u] = await sql()`select u.email, p.must_change_password, p.first_name, p.gender
     from public.app_users u join public.profiles p on p.id = u.id where u.id = ${ch.userId}`;
-  if (!u || (await isThrottled(String(u.email).toLowerCase()))) return { error: THROTTLED };
+  if (!u) return { error: THROTTLED };
+  const email = String(u.email).toLowerCase();
+  if ((await reserveAttempt(email)) === null) return { error: THROTTLED };
+  const exhausted = "Zu viele falsche Codes. Bitte noch einmal mit Passwort anmelden.";
+  const left = await claimChallengeAttempt(ch.id);
+  if (left === null) return { error: exhausted };
   const how = await verifySecondFactor(ch.userId, code);
   if (!how) {
-    await recordAttempt(String(u.email).toLowerCase(), false);
-    const left = await failChallenge(ch.id);
-    return { error: left ? "Der Code stimmt nicht. Bitte den aktuellen Code aus der App eingeben." : "Zu viele falsche Codes. Bitte noch einmal mit Passwort anmelden." };
+    if (left === 0) await dropChallenge(ch.id);
+    return { error: left ? "Der Code stimmt nicht. Bitte den aktuellen Code aus der App eingeben." : exhausted };
   }
   await endChallenge(ch.id);
-  await recordAttempt(String(u.email).toLowerCase(), true);
+  await recordSuccess(email);
   await createSession(ch.userId);
   if (how === "recovery") {
     await sendSecurityNotice({ email: u.email, gender: u.gender, first_name: u.first_name }, "Bei deiner Anmeldung wurde ein Wiederherstellungscode verwendet");
@@ -121,11 +130,13 @@ export async function changePassword(_: FormState, formData: FormData): Promise<
 export async function forgotPassword(_: FormState, formData: FormData): Promise<FormState> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase().slice(0, 200);
   const neutral = { ok: "Wenn die Adresse bekannt ist, wurde ein Link zum Zurücksetzen verschickt (1 Stunde gültig)." };
-  if (!email || (await isThrottled(email))) return neutral;
-  // Jede Anforderung zählt wie ein Fehlversuch, damit niemand massenhaft Mails auslösen kann.
-  await recordAttempt(email, false);
-  const u = await account(email);
-  if (u?.active && !isBanned(u)) {
+  // Jede Anforderung zählt, damit niemand massenhaft Mails auslösen kann. Eigener Zähler,
+  // damit fremde Anforderungen nicht die Anmeldung der Person sperren.
+  if (!email || (await reserveAttempt(`reset:${email}`)) === null) return neutral;
+  // Erst nach der Antwort nachsehen und senden: sonst verrät die Dauer, ob es das Konto gibt
+  after(async () => {
+    const u = await account(email);
+    if (!u?.active || isBanned(u)) return;
     const token = await createMailToken(u.id, "reset");
     try {
       await sendMail(email, "OpenTeamPayer: Passwort zurücksetzen", [
@@ -140,7 +151,7 @@ export async function forgotPassword(_: FormState, formData: FormData): Promise<
     } catch {
       // Neutral bleiben; der Fehler steht im Server-Protokoll.
     }
-  }
+  });
   return neutral;
 }
 
@@ -176,10 +187,16 @@ export async function setNewPassword(_: FormState, formData: FormData): Promise<
 export async function changeEmail(_: FormState, formData: FormData): Promise<FormState> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase().slice(0, 200);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "Bitte eine gültige E-Mail-Adresse eingeben." };
-  const userId = await getSessionUserId();
-  if (!userId) redirect("/login");
-  const [me] = await sql()`select email, first_name, gender from public.profiles where id = ${userId}`;
-  if (!me) redirect("/login");
+  const me = await requireUser();
+  const userId = me.id;
+  // Aktuelles Passwort verlangen: sonst reicht ein offenes Gerät, um das Konto zu übernehmen
+  const attempt = await reserveAttempt(`pw:${userId}`);
+  if (attempt === null) return { error: THROTTLED };
+  const [acc] = await sql()`select password_hash from public.app_users where id = ${userId}`;
+  if (!(await verifyPassword(String(formData.get("current") ?? "").slice(0, 200), acc?.password_hash))) {
+    return { error: "Das Passwort stimmt nicht." };
+  }
+  await releaseAttempt(attempt);
   if (String(me.email).toLowerCase() === email) return { error: "Das ist bereits deine E-Mail-Adresse." };
   const [taken] = await sql()`select 1 from public.app_users where lower(email) = ${email}`;
   if (taken) return { error: "Diese E-Mail-Adresse ist bereits vergeben." };
