@@ -149,7 +149,7 @@ export const GUIDE: GuideSection[] = [
         "Für bar erhaltenes Geld. Der offene Betrag ist vorbelegt und lässt sich ändern. Das Konto des Mitglieds sinkt, der Kassenstand steigt. Das Mitglied bekommt eine Quittungs-Mail (vorangekreuzt, lässt sich abwählen).",
       ] },
       { title: "Rechnung gutschreiben", keywords: "gutschrift beleg einkauf auslagen sofort bar erstatten", text: [
-        "Für eine Rechnung, die das Mitglied aus eigener Tasche bezahlt hat. Das Konto des Mitglieds sinkt, der Kassenstand bleibt unverändert. Die Rechnung erscheint in der Ausgabenliste.",
+        "Für eine Rechnung, die das Mitglied aus eigener Tasche bezahlt hat. Das Konto des Mitglieds sinkt, der Kassenstand bleibt unverändert. Die Rechnung erscheint in der Ausgabenliste. Eigene Rechnungen schreibt dir ein anderer Admin oder Kassenwart gut.",
         "Mit dem Haken „sofort bar erstatten“ gibst du dem Mitglied das Geld gleich aus der Kasse: Das Konto bleibt unverändert, der Kassenstand sinkt. Nur dann geht optional eine Quittungs-Mail raus.",
       ] },
       { title: "Auszahlung und Vorschuss", feature: "payout", keywords: "auszahlen guthaben leihe leihen rückzahlung 100", text: [

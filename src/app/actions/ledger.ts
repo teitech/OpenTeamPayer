@@ -60,7 +60,7 @@ export async function bookCredit(_: FormState, f: FormData): Promise<FormState> 
   const b = readBooking(f, true);
   if ("error" in b) return b;
   const refund = !!f.get("refund");
-  if (refund && memberId === actor.id) return { error: "Eine Erstattung an dich selbst bucht eine andere Person (Admin/Kassenwart)." };
+  if (memberId === actor.id) return { error: "Eine Gutschrift für dich selbst bucht eine andere Person (Admin/Kassenwart)." };
   const admin = createAdminClient();
   const { error } = await admin.rpc(refund ? "book_credit_refund" : "book_credit", {
     p_member: memberId, p_amount: b.amount, p_date: b.date, p_note: b.note, p_actor: actor.id,

@@ -118,20 +118,20 @@ export default async function MemberPage({ params }: PageProps<"/mitglieder/[id]
               <p className="muted text-sm">
                 Für eine Rechnung, die das Mitglied aus eigener Tasche bezahlt hat: Sein Konto sinkt, der Kassenstand bleibt unverändert (es ist kein Bargeld aus der Kasse geflossen). Die Rechnung erscheint in der Ausgabenliste. Bargeld verlässt die Kasse erst bei „sofort bar erstatten“{features.payout ? " oder einer späteren Auszahlung" : ""}.
               </p>
-              <Form action={bookCredit} submit="Gutschreiben">
-                <input type="hidden" name="member_id" value={id} />
-                {bookingFields(true)}
-                {!isSelf && (
-                  <>
-                    <label className="flex items-center gap-2">
-                      <input type="checkbox" name="refund" className="size-5" /> Betrag sofort bar erstatten (Konto bleibt unverändert)
-                    </label>
-                    <label className="flex items-center gap-2">
-                      <input type="checkbox" name="notify" defaultChecked className="size-5" /> Quittungs-Mail senden (nur bei Erstattung)
-                    </label>
-                  </>
-                )}
-              </Form>
+              {isSelf ? (
+                <p className="muted">Eine Gutschrift für dich selbst bucht eine andere Person (Vier-Augen-Prinzip).</p>
+              ) : (
+                <Form action={bookCredit} submit="Gutschreiben">
+                  <input type="hidden" name="member_id" value={id} />
+                  {bookingFields(true)}
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" name="refund" className="size-5" /> Betrag sofort bar erstatten (Konto bleibt unverändert)
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" name="notify" defaultChecked className="size-5" /> Quittungs-Mail senden (nur bei Erstattung)
+                  </label>
+                </Form>
+              )}
             </div>
             <div className="card space-y-3">
               <h2 className="text-xl font-bold">Belasten</h2>
