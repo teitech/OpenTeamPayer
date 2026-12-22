@@ -3,7 +3,7 @@
  * (und GUIDE_UPDATED anpassen), damit die Anleitung aktuell bleibt.
  * staff = nur für Admin und Kassenwart sichtbar.
  */
-export const GUIDE_UPDATED = "2026-12-19";
+export const GUIDE_UPDATED = "2026-12-22";
 
 /** Abschnitte für die Rolle, ohne ausgeschaltete Module. */
 export function visibleGuide(staff: boolean, features: Record<Feature, boolean>): GuideSection[] {
@@ -92,7 +92,7 @@ export const GUIDE: GuideSection[] = [
         "Buchungen werden nie gelöscht. Eine falsche Buchung wird storniert und bleibt durchgestrichen mit Begründung sichtbar.",
       ] },
       { title: "E-Mail-Adresse oder Passwort ändern", keywords: "mailadresse ändern bestätigen", text: [
-        "Unter „Mein Konto“ änderst du dein Passwort und deine E-Mail-Adresse. Bei einer neuen Adresse bekommst du eine Mail an die neue Adresse. Erst wenn du den Link öffnest und „Jetzt bestätigen“ klickst, gilt sie. An die alte Adresse geht zur Sicherheit ein Hinweis. Beim Ändern des Passworts gibst du dein bisheriges Passwort ein; danach bist du auf allen anderen Geräten abgemeldet.",
+        "Unter „Mein Konto“ änderst du dein Passwort und deine E-Mail-Adresse. Für eine neue Adresse gibst du zur Sicherheit dein aktuelles Passwort ein. Du bekommst dann eine Mail an die neue Adresse. Erst wenn du den Link öffnest und „Jetzt bestätigen“ klickst, gilt sie. An die alte Adresse geht zur Sicherheit ein Hinweis, auch wenn Admin oder Kassenwart die Adresse ändern. Beim Ändern des Passworts gibst du dein bisheriges Passwort ein; danach bist du auf allen anderen Geräten abgemeldet.",
         "Name und Geschlecht ändert ein Admin für dich.",
       ] },
     ],
@@ -149,7 +149,7 @@ export const GUIDE: GuideSection[] = [
         "Für bar erhaltenes Geld. Der offene Betrag ist vorbelegt und lässt sich ändern. Das Konto des Mitglieds sinkt, der Kassenstand steigt. Das Mitglied bekommt eine Quittungs-Mail (vorangekreuzt, lässt sich abwählen).",
       ] },
       { title: "Rechnung gutschreiben", keywords: "gutschrift beleg einkauf auslagen sofort bar erstatten", text: [
-        "Für eine Rechnung, die das Mitglied aus eigener Tasche bezahlt hat. Das Konto des Mitglieds sinkt, der Kassenstand bleibt unverändert. Die Rechnung erscheint in der Ausgabenliste.",
+        "Für eine Rechnung, die das Mitglied aus eigener Tasche bezahlt hat. Das Konto des Mitglieds sinkt, der Kassenstand bleibt unverändert. Die Rechnung erscheint in der Ausgabenliste. Eigene Rechnungen schreibt dir ein anderer Admin oder Kassenwart gut.",
         "Mit dem Haken „sofort bar erstatten“ gibst du dem Mitglied das Geld gleich aus der Kasse: Das Konto bleibt unverändert, der Kassenstand sinkt. Nur dann geht optional eine Quittungs-Mail raus.",
       ] },
       { title: "Auszahlung und Vorschuss", feature: "payout", keywords: "auszahlen guthaben leihe leihen rückzahlung 100", text: [

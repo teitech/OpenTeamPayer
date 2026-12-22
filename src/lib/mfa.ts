@@ -107,14 +107,18 @@ export async function readChallenge(): Promise<{ id: string; userId: string; att
   return r ? { id: r.id, userId: r.user_id, attempts: r.attempts } : null;
 }
 
-/** Zählt einen Fehlversuch; nach zu vielen ist der Zwischenschritt verbraucht. Liefert true, wenn noch Versuche übrig sind. */
-export async function failChallenge(id: string): Promise<boolean> {
-  const [r] = await sql()`update public.login_challenges set attempts = attempts + 1 where id = ${id} returning attempts`;
-  if (!r || r.attempts >= CHALLENGE_MAX_ATTEMPTS) {
-    await sql()`delete from public.login_challenges where id = ${id}`;
-    return false;
-  }
-  return true;
+/**
+ * Belegt einen der Code-Versuche, BEVOR der Code geprüft wird (auch bei gleichzeitigen Anfragen höchstens 5).
+ * Liefert die noch übrigen Versuche oder null, wenn keiner mehr frei war.
+ */
+export async function claimChallengeAttempt(id: string): Promise<number | null> {
+  const [r] = await sql()`update public.login_challenges set attempts = attempts + 1
+    where id = ${id} and attempts < ${CHALLENGE_MAX_ATTEMPTS} returning attempts`;
+  return r ? CHALLENGE_MAX_ATTEMPTS - Number(r.attempts) : null;
+}
+
+export async function dropChallenge(id: string): Promise<void> {
+  await sql()`delete from public.login_challenges where id = ${id}`;
 }
 
 export async function endChallenge(id?: string) {

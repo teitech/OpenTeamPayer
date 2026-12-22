@@ -32,8 +32,9 @@ export default async function Konto() {
       </section>
       <section className="card space-y-3">
         <h2 className="text-xl font-bold">E-Mail ändern</h2>
-        <Form action={changeEmail} submit="Bestätigungslink senden">
+        <Form action={changeEmail} submit="Bestätigungslink senden" keepValues clearOnOk>
           <Field label="Neue E-Mail-Adresse" name="email" type="email" defaultValue={me.email} autoComplete="email" />
+          <Field label="Aktuelles Passwort" name="current" type="password" autoComplete="current-password" />
           <div className="muted text-sm space-y-1">
             <p className="font-semibold">So funktioniert die Änderung:</p>
             <ol className="list-decimal pl-5 space-y-1">

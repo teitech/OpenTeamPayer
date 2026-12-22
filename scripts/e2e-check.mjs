@@ -83,6 +83,8 @@ try {
   const bal = async (id) => Number((await svc`select coalesce(sum(amount), 0) as s from public.member_ledger where member_id = ${id}`)[0].s);
   let e = await tryErr(() => svc`select public.book_credit(p_member => ${mem2.id}, p_amount => 5, p_date => ${today}, p_note => 'Rechnung Milch', p_actor => ${kw.id})`);
   check("Gutschrift 5 €", !e, e?.message);
+  e = await tryErr(() => svc`select public.book_credit(p_member => ${kw.id}, p_amount => 5, p_date => ${today}, p_note => 'Eigene Rechnung', p_actor => ${kw.id})`);
+  check("Vier-Augen: Kassenwart kann sich nichts selbst gutschreiben", !!e, "kein Fehler");
   check(`Meister: ${MQ} − 5 offen`, (await bal(mem2.id)) === MQ - 5, await bal(mem2.id));
   e = await tryErr(() => svc`select public.confirm_payment(p_member => ${mem2.id}, p_amount => ${MQ - 5}, p_date => ${today}, p_note => null, p_actor => ${kw.id})`);
   check("Zahlung des Restbetrags bestätigt", !e, e?.message);

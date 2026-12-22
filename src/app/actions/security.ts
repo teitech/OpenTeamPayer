@@ -7,7 +7,7 @@ import { sql } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { sendSecurityNotice } from "@/lib/mail";
 import { confirmSetup, disableMfa, mfaStatus, regenerateRecoveryCodes, startSetup, verifySecondFactor } from "@/lib/mfa";
-import { destroyAllSessions, isThrottled, recordAttempt, verifyPassword } from "@/lib/session";
+import { destroyAllSessions, releaseAttempt, reserveAttempt, verifyPassword } from "@/lib/session";
 
 const THROTTLED = "Zu viele Fehlversuche. Bitte in 15 Minuten erneut versuchen.";
 /** Eigener Zähler für Code-Eingaben in einer bestehenden Sitzung (gegen Durchprobieren). */
@@ -26,12 +26,13 @@ export async function beginTwoFactor(): Promise<void> {
 
 export async function confirmTwoFactor(_: CodesState, f: FormData): Promise<CodesState> {
   const me = await requireUser({ allowTwoFactorSetup: true });
-  if (await isThrottled(mfaKey(me.id))) return { error: THROTTLED };
+  const attempt = await reserveAttempt(mfaKey(me.id));
+  if (attempt === null) return { error: THROTTLED };
   const codes = await confirmSetup(me.id, String(f.get("code") ?? "").slice(0, 20));
   if (!codes) {
-    await recordAttempt(mfaKey(me.id), false);
     return { error: "Der Code stimmt nicht. Bitte den aktuellen 6-stelligen Code aus der App eingeben." };
   }
+  await releaseAttempt(attempt);
   await audit(me.id, "zwei_faktor_an", me.id);
   await sendSecurityNotice(me, "Die Zwei-Faktor-Anmeldung für dein OpenTeamPayer-Konto wurde eingeschaltet");
   // Kein revalidatePath: die Seite würde neu rendern und die einmalig angezeigten Codes verschwinden lassen
@@ -40,11 +41,12 @@ export async function confirmTwoFactor(_: CodesState, f: FormData): Promise<Code
 
 export async function newRecoveryCodes(_: CodesState, f: FormData): Promise<CodesState> {
   const me = await requireUser();
-  if (await isThrottled(mfaKey(me.id))) return { error: THROTTLED };
+  const attempt = await reserveAttempt(mfaKey(me.id));
+  if (attempt === null) return { error: THROTTLED };
   if (!(await verifySecondFactor(me.id, String(f.get("code") ?? "").slice(0, 40)))) {
-    await recordAttempt(mfaKey(me.id), false);
     return { error: "Der Code stimmt nicht." };
   }
+  await releaseAttempt(attempt);
   const codes = await regenerateRecoveryCodes(me.id);
   await audit(me.id, "wiederherstellungscodes_neu", me.id);
   return { ok: "Neue Wiederherstellungscodes erstellt. Die alten gelten nicht mehr.", codes };
@@ -52,16 +54,16 @@ export async function newRecoveryCodes(_: CodesState, f: FormData): Promise<Code
 
 export async function disableTwoFactor(_: FormState, f: FormData): Promise<FormState> {
   const me = await requireUser();
-  if (await isThrottled(mfaKey(me.id))) return { error: THROTTLED };
+  const attempt = await reserveAttempt(mfaKey(me.id));
+  if (attempt === null) return { error: THROTTLED };
   const [u] = await sql()`select password_hash from public.app_users where id = ${me.id}`;
   if (!(await verifyPassword(String(f.get("password") ?? "").slice(0, 200), u?.password_hash))) {
-    await recordAttempt(mfaKey(me.id), false);
     return { error: "Das Passwort stimmt nicht." };
   }
   if (!(await verifySecondFactor(me.id, String(f.get("code") ?? "").slice(0, 40)))) {
-    await recordAttempt(mfaKey(me.id), false);
     return { error: "Der Code stimmt nicht." };
   }
+  await releaseAttempt(attempt);
   await disableMfa(me.id);
   if (await needsTwoFactorSetup({ ...me, totp_enabled_at: null })) {
     // Für Admin/Kassenwart Pflicht: direkt neu einrichten (z. B. neues Handy)
