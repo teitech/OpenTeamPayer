@@ -12,7 +12,7 @@
     "@zxcvbn-ts/language-common": "^4.2.0",
     "@zxcvbn-ts/language-de": "^4.1.2",
     "bcryptjs": "^3.0.3",
-    "next": "16.4.5",
+    "next": "16.5.3",
     "nodemailer": "^10.6.4",
     "otpauth": "^9.6.0",
     "postgres": "^4.3.0",
